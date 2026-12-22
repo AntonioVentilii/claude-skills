@@ -1,0 +1,51 @@
+# Settings of the quality gate (.github/workflows/checks.yml). The skills need no install:
+# this file only configures ruff and mypy.
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.format]
+# Baseline: the two files written before the gate. Remove each one once it is formatted.
+exclude = ["merge-queue/scripts/mq.py", "merge-queue/tests/test_mq.py"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "C4", "SIM", "RET", "ERA", "FBT", "C90", "PLR", "RUF"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+# Tests may spell out the values they expect (code standard, rule 5).
+"**/tests/**" = ["PLR2004"]
+# Baseline: what these files broke when the gate arrived. Remove a code once its last case is fixed.
+"merge-queue/scripts/mq.py" = [
+    "B905", "C901", "E501", "E731", "E741", "F541", "FBT001", "FBT002", "PLR0911", "PLR0912",
+    "PLR0915", "PLR2004", "SIM105", "SIM910", "UP031",
+]
+"merge-queue/tests/test_mq.py" = [
+    "E401", "E501", "E702", "E731", "E741", "FBT002", "FBT003", "I001", "PLR0913", "PLR0917",
+    "RUF012", "RUF015", "RUF100",
+]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+mypy_path = "merge-queue/scripts"
+files = ["merge-queue/scripts", "merge-queue/tests", ".github/scripts"]
+
+# Baseline: the error codes these modules raised when the gate arrived. Remove a code once its
+# last case is fixed; a new module gets no entry.
+[[tool.mypy.overrides]]
+module = "mq"
+disable_error_code = [
+    "assignment", "attr-defined", "call-overload", "index", "no-any-return", "no-redef",
+    "no-untyped-call", "no-untyped-def", "operator", "type-arg",
+]
+
+[[tool.mypy.overrides]]
+module = "test_mq"
+disable_error_code = [
+    "arg-type", "attr-defined", "dict-item", "index", "misc", "no-untyped-call", "no-untyped-def",
+    "var-annotated",
+]

@@ -1,0 +1,4 @@
+# The tools of the quality gate, pinned. The skills themselves need none of them.
+ruff==0.17.8
+mypy==2.5.0
+pylint==4.2.1
