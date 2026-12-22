@@ -19,7 +19,10 @@ Things that are not obvious from the files:
 - **The `description` in the frontmatter is the trigger.** Claude picks a skill by its description,
   so its phrases (in English and in Italian) decide when the skill runs.
 - **Every skill is self-contained.** Each folder is symlinked on its own into `~/.claude/skills/`, so
-  a skill never reads a file outside its folder ([`structure.md`](./docs/ai/structure.md)).
+  every file a skill ships (references, assets, scripts, config) lives in its folder and is named by a
+  path inside it. The repository the user works in is a different thing: a skill reads it freely
+  (`prototype-to-app-port` reads the app and the prototype it ports)
+  ([`structure.md`](./docs/ai/structure.md)).
 - **The clone is the live copy.** The symlinks point at a working clone, so a file edited in that
   clone changes the live skill at once. Work on a branch in a worktree or another clone.
 - **`merge-queue` acts on real pull requests.** `scripts/mq.py` reads GitHub through the `gh` CLI,

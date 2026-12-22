@@ -39,8 +39,10 @@ Today's skills:
 
 ## Which way dependencies point
 
-- A skill reads only files inside its own folder. It is installed by a symlink to that folder alone,
-  so a path into another skill or into the repository root does not exist on an installed machine.
+- A skill's own files (references, assets, scripts, config) live inside its folder. It is installed by
+  a symlink to that folder alone, so a path into another skill or into this repository's root does not
+  exist on an installed machine. The user's working repository is not one of those files: a skill
+  reads it as its task needs (`prototype-to-app-port` reads the target app and the prototype).
 - Inside a skill, `SKILL.md` points to its references, assets and scripts by their path in the folder.
 - Tests import the script they test; scripts import only the standard library.
 - Nothing in a skill reads `docs/ai/`, `AGENTS.md` or the root `README.md`.

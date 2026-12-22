@@ -22,7 +22,7 @@ Run before opening the pull request:
 
 ```bash
 python3 -m unittest discover -s merge-queue/tests
-grep -rnP '\x{2014}|\s\x{2013}\s' --include='*.md' --include='*.py' --include='*.json' .   # rule 14, on the files you touched
+git diff -U0 origin/main... | grep -P '^\+(?!\+\+).*(\x{2014}|\s\x{2013}\s)'   # rule 14, on the lines you wrote: prints nothing when clean
 ```
 
 ## The `main` branch
