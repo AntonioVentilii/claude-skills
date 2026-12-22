@@ -1,0 +1,62 @@
+# Patterns
+
+The patterns this repository uses, with an example of each. Follow them; the anti-patterns at the
+end are named so nobody copies them.
+
+## Skill text
+
+- **Frontmatter: `name` and a `description` that says when to run.** The description names what the
+  skill does, then the phrases that should trigger it, in English and in Italian, and the help
+  phrases. Folded with `>-` or `>`. Example: [`merge-queue/SKILL.md:1`](../../merge-queue/SKILL.md).
+- **A `## Help` section near the top.** On "help", "aiuto", "?" or "come si usa" it shows
+  `references/help.md`, translated into the user's language, and stops without acting. Example:
+  [`sapiens/SKILL.md:23`](../../sapiens/SKILL.md).
+- **The help page shows, it does not explain.** What the skill does in a few lines, then a table of
+  "You type / What happens" examples. Example:
+  [`merge-queue/references/help.md`](../../merge-queue/references/help.md).
+- **Progressive disclosure.** `SKILL.md` holds the steps; detail needed at one step lives in
+  `references/` and is loaded there. Example: the list of references at
+  [`prototype-to-app-port/SKILL.md:49`](../../prototype-to-app-port/SKILL.md).
+- **One placeholder for the skill's own folder.** `merge-queue` writes `SKILL/...` for paths inside
+  the skill and says so once ([`merge-queue/SKILL.md:32`](../../merge-queue/SKILL.md)).
+- **Swappable profiles for per-project detail.** The method stays generic; what is specific to one
+  project goes in a profile copied from a template
+  ([`project-profile-TEMPLATE.md`](../../prototype-to-app-port/references/project-profile-TEMPLATE.md)).
+- **Hard rules stated as rules.** What the skill must never do is a short list of its own
+  ([`merge-queue/SKILL.md:305`](../../merge-queue/SKILL.md)).
+- **The user's language.** Output the user reads (a briefing, a report, the help page) is translated
+  into the language the user wrote in.
+
+## Scripts
+
+- **Standard library only**, Python 3 with `from __future__ import annotations`
+  ([`mq.py:19`](../../merge-queue/scripts/mq.py)).
+- **The module docstring is the manual**: subcommands and exit codes, reused as the `--help` text
+  ([`mq.py:2`](../../merge-queue/scripts/mq.py), [`mq.py:1509`](../../merge-queue/scripts/mq.py)).
+- **I/O apart from logic.** The `gh` calls sit under "gh plumbing"
+  ([`mq.py:87`](../../merge-queue/scripts/mq.py)); the gates are pure functions of the fetched data
+  under "Pure evaluation (unit-tested)" ([`mq.py:424`](../../merge-queue/scripts/mq.py)).
+- **Every GitHub call goes through `gh()`, `graphql()` or `rest()`**
+  ([`mq.py:95`](../../merge-queue/scripts/mq.py)), never a new `subprocess.run(["gh", ...])`.
+- **Errors are types.** `GhError` for `gh` and GitHub, `UsageError` for bad arguments; `main()`
+  prints them as `{"error": ...}` and exits 3 ([`mq.py:1551`](../../merge-queue/scripts/mq.py)).
+- **Fail closed.** When the data is incomplete (a connection truncated, mergeability unknown), the
+  gate skips the pull request and says why instead of guessing
+  ([`truncated`, `mq.py:434`](../../merge-queue/scripts/mq.py)).
+- **Layered settings.** `DEFAULTS` in the script, then `config/repos.json` (`"*"`, `"owner/*"`,
+  `"owner/repo"`), then the flags ([`load_config`, `mq.py:408`](../../merge-queue/scripts/mq.py)).
+- **JSON for the agent, text for the user.** `status` prints JSON by default and a briefing with
+  `--format brief`; the agent acts on the JSON.
+
+## Anti-patterns (do not copy)
+
+- **God file.** [`merge-queue/scripts/mq.py`](../../merge-queue/scripts/mq.py) is over 1500 lines,
+  with long functions: `evaluate_pr` (159 lines), `cmd_status` (142), `print_brief` (134),
+  `eval_copilot` (77). New code goes in small functions, and the file is due to be split by concern.
+- **Dashes as breaks** (rule 14): em dashes, and en dashes with spaces around them, appear in most
+  skill text and in the root `README.md`. Do not add new ones.
+- **The same settings described twice.** The `_doc` string in
+  [`config/repos.json`](../../merge-queue/config/repos.json) restates the keys and values that
+  `DEFAULTS` in `mq.py` already documents (rule 5).
+- **Section banners** (`# ---` lines around a title) in `mq.py`: a sign the file holds several
+  modules.

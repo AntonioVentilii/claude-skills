@@ -1,0 +1,88 @@
+# Reusability
+
+What already exists, so nobody writes it twice. Skills do not share code or files with each other
+(each is installed alone, [`structure.md`](./structure.md)): the catalog is per skill. When two skills
+need the same thing, each holds its copy, and the copies say the same thing.
+
+## Shared shapes, every skill
+
+| What | Where | One line |
+| ---- | ----- | -------- |
+| Help section | `## Help` in each `SKILL.md` | Shows `references/help.md` in the user's language and stops |
+| Help page | `<skill>/references/help.md` | What the skill does, and a "You type / What happens" table |
+
+## merge-queue: [`scripts/mq.py`](../../merge-queue/scripts/mq.py)
+
+Settings and constants:
+
+| Name | One line |
+| ---- | -------- |
+| `DEFAULTS` | Built-in settings: author, copilot, update, method, hold labels, release patterns, bots, timeouts |
+| `CONFIG_PATH`, `SKILL_DIR` | Where `config/repos.json` and the skill folder are |
+| `COPILOT_RE` | Logins that are Copilot's reviewer |
+| `CHECK_OK`, `CHECK_FAIL` | Check conclusions counted as passed or failed |
+| `IRRELEVANT_RULES` | Ruleset rules that do not affect merging |
+| `MERGE_OF_BASE` | Commit message of a merge of the base into a branch |
+| `COLOR` | Copilot verdict to its emoji |
+| `PR_FIELDS`, `REPO_QUERY`, `ONE_PR_QUERY`, `OPEN_BASES_QUERY`, `HISTORY_QUERY` | The GraphQL queries |
+
+GitHub and git (I/O):
+
+| Function | One line |
+| -------- | -------- |
+| `gh(args, check)` | Runs `gh`, raises `GhError` on failure |
+| `graphql(query, **vars)` | One GraphQL call, typed variables, raises on `errors` |
+| `rest(path)` | One REST GET, returns `(ok, data or message)` |
+| `current_repo()` | `owner/repo` of the current clone |
+| `open_prs(repo)`, `open_pr_bases(repo)`, `fetch_repo(repo, numbers)`, `fetch_one(repo, n)` | Read pull requests |
+| `fetch_rules(repo, base)` | Rulesets and classic protection merged into one summary |
+| `repo_uses_copilot(repo, prs)` | Whether Copilot reviews in this repository |
+| `base_membership`, `in_history(repo, base, sha)`, `behind_by(repo, base, sha)` | Where a commit sits against the base |
+| `merge_check(sha, parents, cwd)`, `make_merge_checker(repo)` | Redo a merge locally to tell a clean one from one edited by hand |
+| `load_config(repo, path)`, `deep_merge(a, b)` | Settings for one repository, layered |
+
+Pure logic (unit-tested):
+
+| Function | One line |
+| -------- | -------- |
+| `nodes(conn)`, `truncated(conn)` | Items of a GraphQL connection; whether it was cut short |
+| `ts(s)` | GitHub timestamp to `datetime` |
+| `is_copilot(actor)`, `is_addressing_author(actor, cfg)`, `copilot_verdict(body)` | Who wrote what; green, blue, yellow or none |
+| `is_release_pr(pr, cfg)` | Why a pull request is a release one, or `None` |
+| `checks_summary(pr, required)` | Failing, pending and passed checks of the head |
+| `commit_parents`, `commits_after_review`, `after_review_text` | Commits pushed after a Copilot review |
+| `eval_copilot`, `eval_approvals`, `rebase_risk` | One gate each |
+| `evaluate_pr(pr, ctx)` | Every gate for one pull request, and its `next` |
+| `classify_head_change`, `apply_head_change` | Whether a head moved since the approved briefing, and how |
+| `choose_method(meta, rules, preferred)` | The merge method the repository allows |
+| `diff_heads(before, now)` | Heads moved, pull requests opened or closed |
+| `parse_heads`, `parse_confirmed`, `apply_cli_overrides` | Command-line arguments |
+| `why_text`, `update_phrase`, `plan_text`, `print_table`, `print_brief` | Text for the user |
+
+Errors: `GhError`, `UsageError`.
+
+## merge-queue: [`tests/test_mq.py`](../../merge-queue/tests/test_mq.py)
+
+| Builder | One line |
+| ------- | -------- |
+| `pr(**kw)` | A green, mergeable pull request; override any field |
+| `conn(*items)` | A GraphQL connection |
+| `review(body, ...)`, `thread(resolved, ...)` | A Copilot review; a review thread with replies |
+| `ctx(**kw)` | The context `evaluate_pr` takes |
+| `GREEN`, `BLUE`, `YELLOW` | Copilot review bodies of each verdict |
+| `CP`, `ME`, `BOB`, `CODECOV`, `CLAUDE` | Actors |
+| `carried`, `merge_commit`, `plain_commit` | Commit lists for head-change cases |
+| `git_repo_with_merges()` | A real temporary git repository with clean and hand-edited merges |
+
+## prototype-to-app-port
+
+| File | One line |
+| ---- | -------- |
+| [`references/project-profile-TEMPLATE.md`](../../prototype-to-app-port/references/project-profile-TEMPLATE.md) | Start of a new project profile |
+| [`references/agent-prompt-template.md`](../../prototype-to-app-port/references/agent-prompt-template.md) | The brief for one sub-agent |
+| [`assets/tracker-template.md`](../../prototype-to-app-port/assets/tracker-template.md) | The living tracker of a port |
+| [`assets/kickoff-template.md`](../../prototype-to-app-port/assets/kickoff-template.md) | The kickoff of a port |
+
+## sapiens
+
+Only its `SKILL.md` and help page.

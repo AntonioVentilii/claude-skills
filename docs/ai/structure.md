@@ -1,0 +1,46 @@
+# Structure
+
+## The folders
+
+```text
+<skill>/                 one folder per skill, named like the skill
+  SKILL.md               frontmatter (name, description) and the instructions Claude follows
+  references/            pages the SKILL.md loads when it needs them
+    help.md              the help page, shown on "help" (every skill has one)
+  assets/                templates the user copies (prototype-to-app-port)
+  scripts/               executable helpers the SKILL.md runs (merge-queue)
+  tests/                 unit tests of the scripts (merge-queue)
+  config/                per-repository settings read by the scripts (merge-queue)
+docs/ai/                 these agent docs
+AGENTS.md, CLAUDE.md     the entry point for agents, and its pointer
+README.md                the skills list and how to install them, for people
+```
+
+Today's skills:
+
+| Skill | Files beyond `SKILL.md` and `references/help.md` |
+| ----- | ------------------------------------------------ |
+| [`merge-queue/`](../../merge-queue/) | `scripts/mq.py`, `tests/test_mq.py`, `config/repos.json`, `references/mcp-fallback.md` |
+| [`prototype-to-app-port/`](../../prototype-to-app-port/) | `references/` (orchestration, decisions and tracker, agent prompt, project profiles), `assets/` (tracker and kickoff templates) |
+| [`sapiens/`](../../sapiens/) | none |
+
+## Where new things go
+
+- **A new skill**: a new top-level folder named like its `name:`, with `SKILL.md` and
+  `references/help.md` ([`workflows/add-a-skill.md`](./workflows/add-a-skill.md)). Ask first.
+- **Detail a skill needs only sometimes**: a page in its `references/`, loaded from the `SKILL.md`
+  at the step that needs it, so the `SKILL.md` stays short.
+- **A file the user copies and fills in**: the skill's `assets/`.
+- **Logic that must give the same answer every time**: a function in the skill's `scripts/`, with a
+  test in its `tests/`.
+- **A new project for `prototype-to-app-port`**: `references/project-profile-<project>.md`, copied
+  from `project-profile-TEMPLATE.md`.
+- **Per-repository settings of `merge-queue`**: an entry in `config/repos.json`, never a new file.
+
+## Which way dependencies point
+
+- A skill reads only files inside its own folder. It is installed by a symlink to that folder alone,
+  so a path into another skill or into the repository root does not exist on an installed machine.
+- Inside a skill, `SKILL.md` points to its references, assets and scripts by their path in the folder.
+- Tests import the script they test; scripts import only the standard library.
+- Nothing in a skill reads `docs/ai/`, `AGENTS.md` or the root `README.md`.
