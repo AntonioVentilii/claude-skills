@@ -2,6 +2,8 @@
 # Tools: pip install -r .github/requirements-checks.txt; duplication also needs Node (npx).
 PYTHON ?= python3
 JSCPD = npx -y jscpd@4.3.0
+# The branch a pull request targets: its limits baseline may only shrink against this one.
+BASE ?= origin/main
 
 .PHONY: check lint format-check typecheck test limits skills duplication
 
@@ -20,7 +22,7 @@ test:
 	$(PYTHON) -m unittest discover -s merge-queue/tests
 
 limits:
-	$(PYTHON) .github/scripts/check_limits.py
+	$(PYTHON) .github/scripts/check_limits.py --base $(BASE)
 
 skills:
 	$(PYTHON) .github/scripts/check_skills.py

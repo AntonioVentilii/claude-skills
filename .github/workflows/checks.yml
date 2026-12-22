@@ -56,10 +56,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # The target branch is needed to check that the limits baseline only shrinks.
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
-      - run: make limits skills
+      - run: make limits skills BASE=origin/${{ github.base_ref || github.ref_name }}
 
   duplication:
     runs-on: ubuntu-latest
