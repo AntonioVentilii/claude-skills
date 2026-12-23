@@ -12,25 +12,20 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
-
-
-def frontmatter_keys(text: str) -> dict[str, str]:
-    match = FRONTMATTER.match(text)
-    if not match:
-        return {}
-    pairs = (line.split(":", 1) for line in match.group(1).splitlines() if re.match(r"^[a-z-]+:", line))
-    return {key: value.strip() for key, value in pairs}
+FRONTMATTER = re.compile(r"\A---\n(.*?\n)---\n", re.S)
+# Text on the same line, or folded on the indented lines below.
+DESCRIPTION = re.compile(r"^description: *(?:[>|][+-]?\n +)?[^\s>|]", re.M)
 
 
 def problems(skill: Path, readme: str) -> list[str]:
     name = skill.name
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
-    keys = frontmatter_keys(text)
+    match = FRONTMATTER.match(text)
+    frontmatter = match[1] if match else ""
     found = []
-    if keys.get("name") != name:
-        found.append(f"{name}/SKILL.md: frontmatter name is {keys.get('name')!r}, expected {name!r}")
-    if "description" not in keys:
+    if f"name: {name}\n" not in frontmatter.splitlines(keepends=True):
+        found.append(f"{name}/SKILL.md: the frontmatter needs `name: {name}`")
+    if not DESCRIPTION.search(frontmatter):
         found.append(f"{name}/SKILL.md: frontmatter has no description")
     if not re.search(r"^## Help$", text, re.M):
         found.append(f"{name}/SKILL.md: no '## Help' section")

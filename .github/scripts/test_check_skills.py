@@ -25,10 +25,14 @@ class Problems(unittest.TestCase):
     def test_a_complete_skill_has_none(self) -> None:
         self.assertEqual(self.problems(), [])
 
+    def test_a_description_on_one_line_is_fine(self) -> None:
+        self.assertEqual(self.problems(SKILL.replace(">-\n  Does things.", "Does things.")), [])
+
     def test_each_missing_piece_is_named(self) -> None:
         for change, said in (
-            (SKILL.replace("name: demo", "name: other"), "expected 'demo'"),
+            (SKILL.replace("name: demo", "name: other"), "needs `name: demo`"),
             (SKILL.replace("description: >-\n  Does things.\n", ""), "no description"),
+            (SKILL.replace("  Does things.\n", ""), "no description"),
             (SKILL.replace("## Help", "## Usage"), "no '## Help' section"),
         ):
             found = self.problems(change)
