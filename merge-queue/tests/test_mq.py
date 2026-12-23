@@ -71,7 +71,7 @@ class Verdict(unittest.TestCase):
 
 class CopilotGate(unittest.TestCase):
     def ev(self, p, mode="auto", uses=True, confirmed=False):
-        return copilot.eval_copilot(p, {**DEFAULTS, "copilot": mode}, repo_uses=uses, confirmed=confirmed)
+        return copilot.eval_copilot(p, ctx(cfg={**DEFAULTS, "copilot": mode}, repo_uses_copilot=uses, confirmed={1: confirmed}))
 
     def test_green_clean(self):
         self.assertEqual(self.ev(pr(reviews=conn(review(GREEN))))["status"], "ok")
@@ -243,7 +243,7 @@ class Brief(unittest.TestCase):
         res = gates.evaluate_pr(p, ctx())
         out = {"repo": "o/r", "viewer": "antonio", "base": "main", "auto_merge_allowed": False,
                "merge_method_note": "squash (preferred)", "copilot_mode": "auto", "repo_uses_copilot": True,
-               "config": {"author": "me", "update": "rebase"}, "rules": {"required_approvals": 1},
+               "config": {"author": "me", "update": "rebase", "rebase_fallback": "merge"}, "rules": {"required_approvals": 1},
                "notes": [], "queue": [res], "excluded": [{"number": 2, "title": "chore: release 1.0.0", "reason": "release PR"}]}
         text = "\n".join(briefing.brief_lines(out))
         for needle in ("only PRs opened by you (@antonio)", "default branch `main`", "https://x/r1", "https://x/c1",
@@ -510,12 +510,12 @@ class ThirdRun(unittest.TestCase):
             {"commit": {"oid": "c3", "parents": {"totalCount": 2}}},
             {"commit": {"oid": "c4", "parents": {"totalCount": 1}}}]}
         p = pr(reviews=conn(rv), reviewThreads=conn(thread(True)), prCommits=commits)
-        cp = copilot.eval_copilot(p, DEFAULTS, repo_uses=True)
+        cp = copilot.eval_copilot(p, ctx())
         self.assertEqual(cp["status"], "ok")
         self.assertEqual(cp["after_review"], {"commits": 3, "merges": 1})
         self.assertIn("2 new commit(s) + 1 merge(s) of the base since the Copilot review", cp["detail"])
         gone = pr(reviews=conn({**rv, "commit": {"oid": "zz"}}), reviewThreads=conn(thread(True)), prCommits=commits)
-        self.assertIn("history rewritten", copilot.eval_copilot(gone, DEFAULTS, repo_uses=True)["detail"])
+        self.assertIn("history rewritten", copilot.eval_copilot(gone, ctx())["detail"])
 
     def test_classify_head_change(self):
         self.assertEqual(heads.classify_head_change({"status": "ahead", "commits": [merge_commit()]}, "main"),
@@ -632,7 +632,7 @@ class FifthRun(unittest.TestCase):
                   comments=conn({"url": "https://x/c", "author": ME, "createdAt": "2026-11-01T11:00:00Z"}))
 
     def test_confirm_shows_commits_copilot_never_saw(self):
-        cp = copilot.eval_copilot(self.blue_with_late_commit(), DEFAULTS, repo_uses=True)
+        cp = copilot.eval_copilot(self.blue_with_late_commit(), ctx())
         self.assertEqual(cp["status"], "confirm")
         self.assertIn("1 new commit(s) + 2 merge(s) of the base since the Copilot review", cp["detail"])
         text = self.run_status([self.blue_with_late_commit()], fmt="brief")
@@ -855,7 +855,7 @@ class EighthRun(unittest.TestCase):
 
     def test_retargeted_pr_explains_missing_copilot(self):
         moved = conn({"createdAt": "2026-11-20T10:00:00Z", "previousRefName": "av/base", "currentRefName": "main"})
-        cp = copilot.eval_copilot(pr(timelineItems=moved), DEFAULTS, repo_uses=True)
+        cp = copilot.eval_copilot(pr(timelineItems=moved), ctx())
         self.assertEqual(cp["status"], "missing")
         self.assertIn("opened against `av/base` and moved to `main`", cp["detail"])
 
@@ -976,10 +976,10 @@ class SecondCopilotReview(unittest.TestCase):
         old = review(BLUE, at="2026-11-01T10:00:00Z", rid="R1")
         new = review(BLUE, at="2026-11-02T10:00:00Z", rid="R2")
         # confirmed R1, but R2 is now the latest: ask again
-        cp = copilot.eval_copilot(self.blue_pr([old, new]), DEFAULTS, repo_uses=True, confirmed="R1")
+        cp = copilot.eval_copilot(self.blue_pr([old, new]), ctx(confirmed={656: "R1"}))
         self.assertEqual(cp["status"], "confirm")
         self.assertIn("newer Copilot review arrived", cp["detail"])
-        self.assertEqual(copilot.eval_copilot(self.blue_pr([old, new]), DEFAULTS, repo_uses=True, confirmed="R2")["status"], "ok")
+        self.assertEqual(copilot.eval_copilot(self.blue_pr([old, new]), ctx(confirmed={656: "R2"}))["status"], "ok")
 
     def test_confirmed_needs_review_ids(self):
         self.assertEqual(arguments.parse_confirmed(["656=PRR_abc 14=PRR_def"]), {656: "PRR_abc", 14: "PRR_def"})
