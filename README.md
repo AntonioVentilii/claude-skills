@@ -40,13 +40,13 @@ ln -s ~/projects/claude-skills/merge-queue ~/.claude/skills/merge-queue
 ```
 
 Claude Code reads skills from `~/.claude/skills/`. Because each entry is a
-symlink back to this repo, editing here updates the live skill, and `git push`
-keeps it backed up + syncable across machines.
+symlink back to this repo, `git pull` on `main` updates the live skills on every
+machine. An edit made directly in this clone is live at once, before any review.
 
 ## Add or edit a skill
 
-1. Edit files under the skill folder here (this repo).
-2. Commit + push: that's the backup.
+1. Edit files under the skill folder here (this repo), on a branch.
+2. Open a pull request: `main` takes changes only that way.
 3. New skill? Create its folder, then symlink it into `~/.claude/skills/`.
 4. Give it a `references/help.md` (what it does, examples of what to type) and a
    short `## Help` section in its SKILL.md that shows that page on "help" and stops.
