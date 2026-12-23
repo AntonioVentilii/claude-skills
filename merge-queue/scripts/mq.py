@@ -31,6 +31,7 @@ from arguments import UsageError, parse_heads
 from briefing import brief_lines
 from heads import diff_heads
 from pull_requests import open_prs
+from settings import CHOICES
 from status import read_status
 from table import table_lines
 from waiting import ERROR, wait_checks, wait_merged
@@ -67,17 +68,24 @@ def cmd_wait_merged(a: argparse.Namespace) -> int:
     return _report(wait_merged(a))
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def _add_wait(p: argparse.ArgumentParser, timeout: int, interval: int) -> None:
+    p.add_argument("--pr", type=int, required=True, help="the PR to wait for")
+    p.add_argument("--timeout-sec", type=int, default=timeout, help="how long to wait (%(default)s)")
+    p.add_argument("--interval", type=int, default=interval, help="seconds between two looks (%(default)s)")
+
+
+def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="mq.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
+    on_repo = argparse.ArgumentParser(add_help=False)
+    on_repo.add_argument("--repo", help="owner/repo; the one of the current clone when left out")
 
-    s = sub.add_parser("status")
-    s.add_argument("--repo")
+    s = sub.add_parser("status", parents=[on_repo], help="every open PR judged, and what to do with each next")
     s.add_argument("--pr", type=int, nargs="*", help="only these PRs, in this order (author filter ignored)")
     s.add_argument("--author", help="me | all | login1,login2")
-    s.add_argument("--copilot", choices=["auto", "required", "off"])
-    s.add_argument("--update", choices=["rebase", "merge", "none"])
-    s.add_argument("--method", choices=["squash", "merge", "rebase"])
+    s.add_argument("--copilot", choices=CHOICES["copilot"], help="whether a Copilot review is needed")
+    s.add_argument("--update", choices=CHOICES["update"], help="how a PR behind the base is brought up to date")
+    s.add_argument("--method", choices=CHOICES["method"], help="how PRs are merged, if the repository allows it")
     s.add_argument(
         "--confirmed",
         nargs="*",
@@ -90,20 +98,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="N=SHA",
         help="head SHA of each PR as shown in the approved briefing; a PR whose head got new commits since is skipped",
     )
-    s.add_argument("--format", choices=["json", "table", "brief"], default="json")
+    s.add_argument(
+        "--format", choices=["json", "table", "brief"], default="json", help="json to act on, the others to read"
+    )
     s.set_defaults(fn=cmd_status)
 
-    w = sub.add_parser("wait-checks")
-    w.add_argument("--repo")
-    w.add_argument("--pr", type=int, required=True)
-    w.add_argument("--not-sha", help="wait until the head is no longer this sha (after an update)")
-    w.add_argument("--timeout-sec", type=int, default=540)
-    w.add_argument("--settle-sec", type=int, default=90)
-    w.add_argument("--interval", type=int, default=20)
-    w.set_defaults(fn=cmd_wait_checks)
-
-    c = sub.add_parser("changes", help="what changed among open PRs since the briefing")
-    c.add_argument("--repo")
+    c = sub.add_parser("changes", parents=[on_repo], help="what changed among open PRs since the briefing")
     c.add_argument(
         "--heads",
         nargs="*",
@@ -113,14 +113,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     c.set_defaults(fn=cmd_changes)
 
-    m = sub.add_parser("wait-merged")
-    m.add_argument("--repo")
-    m.add_argument("--pr", type=int, required=True)
-    m.add_argument("--timeout-sec", type=int, default=180)
-    m.add_argument("--interval", type=int, default=15)
-    m.set_defaults(fn=cmd_wait_merged)
+    w = sub.add_parser("wait-checks", parents=[on_repo], help="wait for the CI of a PR's head commit")
+    _add_wait(w, timeout=540, interval=20)
+    w.add_argument("--not-sha", help="wait until the head is no longer this sha (after an update)")
+    w.add_argument("--settle-sec", type=int, default=90, help="how long without any check means there is no CI")
+    w.set_defaults(fn=cmd_wait_checks)
 
-    a = p.parse_args(argv)
+    m = sub.add_parser("wait-merged", parents=[on_repo], help="wait until a PR is merged")
+    _add_wait(m, timeout=180, interval=15)
+    m.set_defaults(fn=cmd_wait_merged)
+    return p
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    a = _parser().parse_args(argv)
     try:
         code: int = a.fn(a)
     except (github.GhError, UsageError) as e:

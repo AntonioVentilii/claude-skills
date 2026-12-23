@@ -190,7 +190,7 @@ class Answers:
     only: list[int] | None = None
     approved_heads: list[str] | None = None
     compare: Json | None = None
-    open_bases: list[tuple[int, str]] | Exception | None = None
+    open_prs: list[Json] | Exception | None = None
     base_commits: Iterable[str] = ("b", "m652")
     merge_checker: Callable[[str, list[str]], str | None] | None = None
 
@@ -212,7 +212,7 @@ def run_status(prs: list[Json], fmt: str = "json", **answers: Any) -> str:
     args = argparse.Namespace(repo="o/r", pr=given.only, format=fmt, approved_heads=given.approved_heads, **flags)
     replaced = {
         "fetch_repo": (repo, prs, "antonio"),
-        "open_pr_bases": given.open_bases or [(p["number"], p["baseRefName"]) for p in prs],
+        "open_prs": given.open_prs or prs,
         "make_merge_checker": given.merge_checker,
         "repo_uses_copilot": True,
         "behind_by": 0,
@@ -235,6 +235,11 @@ def run_status(prs: list[Json], fmt: str = "json", **answers: Any) -> str:
 def status_json(prs: list[Json], **answers: Any) -> Json:
     out: Json = json.loads(run_status(prs, **answers))
     return out
+
+
+def row(text: str, number: int) -> str:
+    """The line of a PR in the table of the briefing."""
+    return next(line for line in text.splitlines() if line.startswith(f"| [#{number}]"))
 
 
 def by_number(out: Json) -> dict[int, Json]:

@@ -29,3 +29,5 @@ class Help(unittest.TestCase):
             if not isinstance(default, (list, dict)):
                 shown = default if isinstance(default, str) else json.dumps(default)
                 self.assertTrue(rows[key].startswith(f"`{shown}`"), key)
+        for key, values in settings.CHOICES.items():
+            self.assertEqual(tuple(re.findall(r"`(\w+)`", rows[key])), values, key)

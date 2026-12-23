@@ -236,7 +236,7 @@ act on that fresh `next`:
 OLD=$(gh pr view N --json headRefOid -q .headRefOid)
 gh pr update-branch N                   # add --rebase only when update_method is "rebase"
 # b. wait for CI on the new head. One call waits up to ~9 min; repeat while it
-#    exits 2, until wait_timeout_minutes (config, default 45) is used up.
+#    exits 2, until wait_timeout_minutes (under `config` in the status JSON) is used up.
 python3 SKILL/scripts/mq.py wait-checks --pr N --not-sha $OLD --timeout-sec 540
 #    (no --not-sha when there was no update)
 # c. re-verify everything on the final head

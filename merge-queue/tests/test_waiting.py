@@ -65,6 +65,10 @@ class Waits(unittest.TestCase):
     def checks(self, conclusion: str | None) -> Json:
         return pr(commits=head_checks(conn(check_run(conclusion))))
 
+    def test_each_command_has_its_own_patience(self) -> None:
+        self.assertEqual(self.run_on([self.checks(None)], "wait-checks")[2], 540)
+        self.assertEqual(self.run_on([pr()], "wait-merged")[2], 180)
+
     def test_a_failure_ends_the_wait_at_once(self) -> None:
         code, report, waited = self.run_on([self.checks("FAILURE")], "wait-checks")
         self.assertEqual((code, report["failing"], waited), (1, ["ci"], 0))

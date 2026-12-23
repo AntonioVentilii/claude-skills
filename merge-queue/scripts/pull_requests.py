@@ -84,19 +84,14 @@ query($owner: String!, $name: String!, $cursor: String) {
 
 def open_prs(repo: str) -> list[dict[str, Any]]:
     """Every open pull request, with only the fields that tell one from another."""
-    owner, name = repo.split("/", 1)
     out: list[dict[str, Any]] = []
     cursor = None
     while True:
-        page = github.graphql(OPEN_BASES_QUERY, owner=owner, name=name, cursor=cursor)["repository"]["pullRequests"]
+        page = github.graphql(OPEN_BASES_QUERY, repo, cursor=cursor)["repository"]["pullRequests"]
         out += page["nodes"]
         if not page["pageInfo"]["hasNextPage"]:
             return out
         cursor = page["pageInfo"]["endCursor"]
-
-
-def open_pr_bases(repo: str) -> list[tuple[int, str]]:
-    return [(n["number"], n["baseRefName"]) for n in open_prs(repo)]
 
 
 def fetch_repo(repo: str, numbers: list[int] | None) -> tuple[dict[str, Any], list[dict[str, Any]], str]:
@@ -105,19 +100,17 @@ def fetch_repo(repo: str, numbers: list[int] | None) -> tuple[dict[str, Any], li
 
 
 def _fetch_listed(repo: str, numbers: list[int]) -> tuple[dict[str, Any], list[dict[str, Any]], str]:
-    owner, name = repo.split("/", 1)
-    answers = [github.graphql(ONE_PR_QUERY, owner=owner, name=name, number=n) for n in numbers]
+    answers = [github.graphql(ONE_PR_QUERY, repo, number=n) for n in numbers]
     prs = [a["repository"]["pullRequest"] for a in answers if a["repository"].get("pullRequest")]
     meta = {k: v for k, v in answers[0]["repository"].items() if k != "pullRequest"}
     return meta, prs, answers[-1]["viewer"]["login"]
 
 
 def _fetch_all_open(repo: str) -> tuple[dict[str, Any], list[dict[str, Any]], str]:
-    owner, name = repo.split("/", 1)
     prs: list[dict[str, Any]] = []
     cursor = None
     while True:
-        answer = github.graphql(REPO_QUERY, owner=owner, name=name, cursor=cursor)
+        answer = github.graphql(REPO_QUERY, repo, cursor=cursor)
         page = answer["repository"].pop("pullRequests")
         prs += page["nodes"]
         if not page["pageInfo"]["hasNextPage"]:
@@ -126,8 +119,7 @@ def _fetch_all_open(repo: str) -> tuple[dict[str, Any], list[dict[str, Any]], st
 
 
 def fetch_one(repo: str, number: int) -> dict[str, Any]:
-    owner, name = repo.split("/", 1)
-    answer = github.graphql(ONE_PR_QUERY, owner=owner, name=name, number=number)
+    answer = github.graphql(ONE_PR_QUERY, repo, number=number)
     pr: dict[str, Any] | None = answer["repository"].get("pullRequest")
     if not pr:
         raise github.GhError(f"PR #{number} not found in {repo}")

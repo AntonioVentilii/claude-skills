@@ -7,7 +7,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 from typing import Any
 
-from gates import ACTIONABLE, unseen_by_copilot
+from copilot import BLOCKING, own_commits, unseen_by_copilot
+from gates import ACTIONABLE
 
 COLOR = {"green": "🟢", "blue": "🔵", "yellow": "🟡", "none": "no verdict"}
 SHOWN_PATHS = 3
@@ -33,7 +34,7 @@ def why_text(r: dict[str, Any]) -> str:
     """Why column: always show the Copilot verdict and CI state, then problems."""
     cp, behind = r["gates"]["copilot"], _behind(r)
     bits, said = [], []
-    if cp["status"] not in ("n/a", "pending", "missing", "unhandled"):  # those are already blockers
+    if cp["status"] != "n/a" and cp["status"] not in BLOCKING:  # a blocker says it already
         bits.append(f"Copilot {COLOR[cp['verdict']]} {cp['detail']}")
         said = list(unseen_by_copilot(cp.get("after_review") or {}))
     bits.append(_checks_text(r["gates"]["checks"]))
@@ -168,7 +169,7 @@ def _settings(out: dict[str, Any]) -> Iterator[str]:
 def _gates(out: dict[str, Any]) -> Iterator[str]:
     yield "\n### Gates (a PR that fails any of them is skipped, never fixed)"
     yield "1. Ready for review: not a draft, no hold/WIP label or title."
-    if out["copilot_mode"] == "required" or (out["copilot_mode"] != "off" and out["repo_uses_copilot"]):
+    if out["copilot_mode"] == "required" or out["repo_uses_copilot"]:
         yield "2. Copilot review has arrived (it's never requested for you) and is handled:"
         yield "   - green: every Copilot thread resolved;"
         yield "   - blue: threads resolved, and **you confirm** that the comments after it resolve it (links below);"
@@ -192,8 +193,7 @@ def _plan_table(out: dict[str, Any]) -> Iterator[str]:
 
 
 def _unseen_commits(after_review: dict[str, Any]) -> Iterator[str]:
-    counted = {k: after_review.get(k) or 0 for k in ("commits", "merges", "hand_merges")}
-    new = counted["commits"] - counted["merges"] + counted["hand_merges"]
+    new = own_commits(after_review) + after_review.get("hand_merges", 0)
     if after_review.get("rewritten"):
         yield "  - **Note:** the reviewed commit is no longer in the PR: Copilot hasn't seen the code as it is now."
     elif new > 0:

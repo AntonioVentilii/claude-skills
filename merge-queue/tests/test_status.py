@@ -15,6 +15,7 @@ from support import (
     pr,
     review,
     reviewed,
+    row,
     run_status,
     status_json,
 )
@@ -147,7 +148,7 @@ class Queue(unittest.TestCase):
         self.assertEqual(q[101]["update_method"], "rebase")
         self.assertEqual(q[102]["update_method"], "merge")
         text = run_status(p, fmt="brief", cfg={"update": "rebase"})
-        row102 = next(line for line in text.splitlines() if line.startswith("| [#102]"))
+        row102 = row(text, 102)
         self.assertIn("update with main via a merge commit", row102)
         self.assertNotIn("rebase", row102.split("|")[3])
 
@@ -192,5 +193,5 @@ class Queue(unittest.TestCase):
 
     def test_without_the_list_of_open_prs_the_ones_read_are_used(self) -> None:
         prs = [reviewed(number=1, headRefName="a"), reviewed(number=2, baseRefName="a")]
-        out = status_json(prs, only=[1, 2], open_bases=github.GhError("HTTP 502"))
+        out = status_json(prs, only=[1, 2], open_prs=github.GhError("HTTP 502"))
         self.assertEqual(by_number(out)[1]["dependents"], [2])

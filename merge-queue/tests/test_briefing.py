@@ -17,6 +17,7 @@ from support import (
     pr_commits,
     review,
     reviewed,
+    row,
     run_status,
     status_json,
     thread,
@@ -42,10 +43,6 @@ BLUE_WITH_LATE_COMMIT = pr(
     prCommits=pr_commits(commit("c1", "p"), commit("m1", "p", "m"), commit("m2", "p", "m"), commit("fix", "p")),
     comments=conn(comment()),
 )
-
-
-def row(text: str, number: int) -> str:
-    return next(line for line in text.splitlines() if line.startswith(f"| [#{number}]"))
 
 
 class Sections(unittest.TestCase):
