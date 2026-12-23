@@ -94,7 +94,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     w = sub.add_parser("wait-checks")
     w.add_argument("--repo")
-    w.add_argument("--pr", type=int, nargs=1, required=True)
+    w.add_argument("--pr", type=int, required=True)
     w.add_argument("--not-sha", help="wait until the head is no longer this sha (after an update)")
     w.add_argument("--timeout-sec", type=int, default=540)
     w.add_argument("--settle-sec", type=int, default=90)
@@ -114,7 +114,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     m = sub.add_parser("wait-merged")
     m.add_argument("--repo")
-    m.add_argument("--pr", type=int, nargs=1, required=True)
+    m.add_argument("--pr", type=int, required=True)
     m.add_argument("--timeout-sec", type=int, default=180)
     m.add_argument("--interval", type=int, default=15)
     m.set_defaults(fn=cmd_wait_merged)
