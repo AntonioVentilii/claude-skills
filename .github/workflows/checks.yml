@@ -28,12 +28,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          # `limits` compares its baseline with the one on the target branch.
-          fetch-depth: 0
+          # Only `limits` needs the target branch: it compares the two baselines.
+          fetch-depth: ${{ contains(matrix.checks, 'limits') && '0' || '1' }}
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
-      - run: pip install -r .github/requirements-checks.txt
+      # The tests need no tool, and the pinned ones may not support the oldest Python.
+      - if: matrix.checks != 'test'
+        run: pip install -r .github/requirements-checks.txt
       - run: make ${{ matrix.checks }} BASE=origin/${{ github.base_ref || github.ref_name }}
 
   # The one check main requires: a new job joins `needs` and becomes required without touching the ruleset.
