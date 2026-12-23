@@ -12,7 +12,7 @@ from commits import MergeChecker, base_membership, behind_by, make_merge_checker
 from copilot import repo_uses_copilot
 from gates import ACTIONABLE, evaluate_pr, exclusion
 from heads import apply_head_change, classify_head_change
-from pull_requests import fetch_one, fetch_repo, open_pr_bases
+from pull_requests import fetch_one, fetch_repo, open_prs
 from relations import note_dependents, note_overlaps
 from rules import choose_method, fetch_rules
 from settings import apply_cli_overrides, load_config
@@ -74,16 +74,12 @@ def _check_heads(queue: list[dict[str, Any]], approved: dict[int, str], ctx: dic
     return [r["number"] for r in unchecked]
 
 
-def _bases(prs: list[dict[str, Any]]) -> list[tuple[int, str]]:
-    return [(pr["number"], pr["baseRefName"]) for pr in prs]
-
-
-def _every_base(repo: str, prs: list[dict[str, Any]]) -> list[tuple[int, str]]:
+def _every_open(repo: str, prs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """With --pr, stacked PRs are among those not read: ask for all of them."""
     try:
-        return open_pr_bases(repo)
+        return open_prs(repo)
     except github.GhError:
-        return _bases(prs)
+        return prs
 
 
 def _notes(repo: str, meta: dict[str, Any], ctx: dict[str, Any], method_note: str, unchecked: list[int]) -> list[str]:
@@ -141,7 +137,7 @@ def read_status(a: argparse.Namespace) -> dict[str, Any]:
         results.sort(key=lambda r: r["number"])
     queue = [r for r in results if r["next"] != "excluded"]
     unchecked = _check_heads(queue, approved, ctx, repo)
-    note_dependents(queue, _every_base(repo, prs) if a.pr else _bases(prs), base)
+    note_dependents(queue, _every_open(repo, prs) if a.pr else prs, base)
     note_overlaps(queue, prs)
     if not method:
         _stop(queue, "no merge method is allowed by the repo settings and branch rules")

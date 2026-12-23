@@ -22,6 +22,9 @@ NEEDS_ANSWER = {
     "yellow": "yellow (Changes recommended) without inline threads",
 }
 
+# The statuses that keep a PR out of the run.
+BLOCKING = ("pending", "missing", "unhandled")
+
 HISTORY_QUERY = """
 query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
@@ -66,9 +69,8 @@ def _reviewed(pr: dict[str, Any]) -> bool:
 def repo_uses_copilot(repo: str, open_prs: list[dict[str, Any]]) -> bool:
     if any(_reviewed(pr) or _requested(pr) for pr in open_prs):
         return True
-    owner, name = repo.split("/", 1)
     try:
-        history = github.graphql(HISTORY_QUERY, owner=owner, name=name)
+        history = github.graphql(HISTORY_QUERY, repo)
     except github.GhError:
         return False
     recent = history["repository"]["pullRequests"]["nodes"]
@@ -81,7 +83,9 @@ def commits_after_review(
 ) -> dict[str, Any] | None:
     """How many commits the PR got after the commit Copilot reviewed:
     {"commits": n, "merges": m} (merges = merge commits, e.g. main merged in),
-    {"rewritten": True} when that commit is no longer in the PR, or None."""
+    with "hand_merges" when a merge_checker could redo them; {"truncated": True}
+    when there are more commits than were read; {"rewritten": True} when that
+    commit is no longer in the PR; None when there is nothing to count."""
     commits = [n.get("commit") or {} for n in nodes(pr.get("prCommits"))]
     if not review_oid or not commits:
         return None
@@ -99,6 +103,11 @@ def commits_after_review(
     return out
 
 
+def own_commits(after: dict[str, Any]) -> int:
+    """Commits that are not merges."""
+    return int(after.get("commits", 0) - after.get("merges", 0))
+
+
 def after_review_text(after: dict[str, Any] | None) -> str:
     if not after:
         return ""
@@ -108,12 +117,24 @@ def after_review_text(after: dict[str, Any] | None) -> str:
         return "; the reviewed commit is no longer in the PR (history rewritten since the review)"
     hand = after.get("hand_merges") or 0
     counted = [
-        (after["commits"] - after["merges"], "new commit(s)"),
+        (own_commits(after), "new commit(s)"),
         (after["merges"] - hand, "merge(s) of the base"),
         (hand, "merge(s) of the base with conflicts resolved by hand (code Copilot hasn't seen)"),
     ]
     parts = [f"{n} {what}" for n, what in counted if n]
     return "; " + " + ".join(parts) + " since the Copilot review" if parts else ""
+
+
+def unseen_by_copilot(after_review: dict[str, Any]) -> Iterator[str]:
+    """The warnings about code pushed after the review."""
+    own = own_commits(after_review)
+    if own > 0:
+        yield f"{own} new commit(s) since the Copilot review: code Copilot hasn't seen"
+    if after_review.get("hand_merges"):
+        yield (
+            f"{after_review['hand_merges']} merge(s) of the base with conflicts resolved by hand since the Copilot"
+            " review: code Copilot hasn't seen"
+        )
 
 
 def _no_review(pr: dict[str, Any], *, expected: bool, asked_by_rule: bool) -> dict[str, Any]:

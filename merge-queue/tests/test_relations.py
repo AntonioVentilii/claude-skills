@@ -24,7 +24,7 @@ class Relations(unittest.TestCase):
 
     def test_stacked_warning_survives_pr_filter(self) -> None:
         p = [reviewed(number=651, headRefName="av/finanza")]
-        out = status_json(p, only=[651], open_bases=[(651, "main"), (652, "av/finanza"), (653, "av/finanza")])
+        out = status_json(p, only=[651], open_prs=[*p, *(pr(number=n, baseRefName="av/finanza") for n in (652, 653))])
         self.assertEqual(out["queue"][0]["dependents"], [652, 653])
         w = " ".join(out["queue"][0]["warnings"])
         self.assertIn("can conflict", w)

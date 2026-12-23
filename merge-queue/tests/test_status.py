@@ -14,6 +14,7 @@ from support import (
     pr,
     review,
     reviewed,
+    row,
     run_status,
     status_json,
 )
@@ -146,7 +147,7 @@ class Queue(unittest.TestCase):
         self.assertEqual(q[101]["update_method"], "rebase")
         self.assertEqual(q[102]["update_method"], "merge")
         text = run_status(p, fmt="brief", cfg={"update": "rebase"})
-        row102 = next(line for line in text.splitlines() if line.startswith("| [#102]"))
+        row102 = row(text, 102)
         self.assertIn("update with main via a merge commit", row102)
         self.assertNotIn("rebase", row102.split("|")[3])
 
