@@ -20,6 +20,7 @@ typecheck:
 
 test:
 	$(PYTHON) -m unittest discover -s merge-queue/tests
+	$(PYTHON) -m unittest discover -s .github/scripts
 
 limits:
 	$(PYTHON) .github/scripts/check_limits.py --base $(BASE)
