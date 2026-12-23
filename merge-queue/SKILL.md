@@ -126,7 +126,7 @@ the briefing. Write down each PR's `head_sha` from the JSON
 and pass them to every later `status` call as separate `N=SHA` arguments,
 written out (`--approved-heads 102=64ad16b 103=8298b6d`), or as one quoted
 string (`--approved-heads "$HEADS"`). Never pass an unquoted `$HEADS`: zsh,
-the default shell on macOS, doesn't split it. The script now rejects anything
+the default shell on macOS, doesn't split it. The script rejects anything
 malformed, and lists under `notes` any approved PR it had no head for: if
 that note appears, the check didn't run for that PR (and the PR is skipped),
 so fix the command. If someone else pushes to a PR during the run:
