@@ -21,7 +21,7 @@ max-complexity = 10
 # Baseline: what these files broke when the gate arrived. Remove a code once its last case is fixed.
 "merge-queue/scripts/mq.py" = [
     "B905", "C901", "E501", "E731", "E741", "F541", "FBT001", "FBT002", "PLR0911", "PLR0912",
-    "PLR0915", "PLR2004", "SIM105", "SIM910", "UP031",
+    "PLR0915", "PLR2004", "SIM105", "SIM910",
 ]
 "merge-queue/tests/test_mq.py" = [
     "E401", "E501", "E702", "E731", "E741", "FBT002", "FBT003", "I001", "PLR0913", "PLR0917",
@@ -39,7 +39,7 @@ files = ["merge-queue/scripts", "merge-queue/tests", ".github/scripts"]
 [[tool.mypy.overrides]]
 module = "mq"
 disable_error_code = [
-    "assignment", "attr-defined", "call-overload", "index", "no-any-return", "no-redef",
+    "assignment", "attr-defined", "call-overload", "index", "no-any-return",
     "no-untyped-call", "no-untyped-def", "operator", "type-arg",
 ]
 

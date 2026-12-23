@@ -11,35 +11,34 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | Help section | `## Help` in each `SKILL.md` | Shows `references/help.md` in the user's language and stops |
 | Help page | `<skill>/references/help.md` | What the skill does, and a "You type / What happens" table |
 
-## merge-queue: [`scripts/mq.py`](../../merge-queue/scripts/mq.py)
+## merge-queue: [`scripts/`](../../merge-queue/scripts/)
 
-Settings and constants:
+| Module | Name | One line |
+| ------ | ---- | -------- |
+| [`github.py`](../../merge-queue/scripts/github.py) | `gh(args, check=)` | Runs `gh`, raises `GhError` on failure |
+| | `graphql(query, **vars)` | One GraphQL call, typed variables, raises on `errors` |
+| | `rest(path)` | One REST GET, returns `(ok, data or message)` |
+| | `current_repo()` | `owner/repo` of the current clone |
+| [`pull_requests.py`](../../merge-queue/scripts/pull_requests.py) | `open_prs(repo)`, `open_pr_bases(repo)` | Every open pull request, few fields |
+| | `fetch_repo(repo, numbers)`, `fetch_one(repo, n)` | Pull requests with every field the gates read (`PR_FIELDS`) |
+| [`commits.py`](../../merge-queue/scripts/commits.py) | `base_membership`, `in_history`, `behind_by` | Where a commit sits against the base |
+| | `merge_check(sha, parents, cwd)`, `make_merge_checker(repo)` | Redo a merge locally to tell a clean one from one edited by hand |
+| [`settings.py`](../../merge-queue/scripts/settings.py) | `DEFAULTS` | Built-in settings: author, copilot, update, method, hold labels, release patterns, bots, timeouts |
+| | `load_config(repo, path)`, `deep_merge(a, b)`, `apply_cli_overrides(cfg, args)` | Settings for one repository, layered |
+| [`arguments.py`](../../merge-queue/scripts/arguments.py) | `parse_heads`, `parse_confirmed`, `UsageError` | The `N=value` pairs of the command line |
+
+Still in [`mq.py`](../../merge-queue/scripts/mq.py):
 
 | Name | One line |
 | ---- | -------- |
-| `DEFAULTS` | Built-in settings: author, copilot, update, method, hold labels, release patterns, bots, timeouts |
-| `CONFIG_PATH`, `SKILL_DIR` | Where `config/repos.json` and the skill folder are |
 | `COPILOT_RE` | Logins that are Copilot's reviewer |
 | `CHECK_OK`, `CHECK_FAIL` | Check conclusions counted as passed or failed |
 | `IRRELEVANT_RULES` | Ruleset rules that do not affect merging |
 | `MERGE_OF_BASE` | Commit message of a merge of the base into a branch |
 | `COLOR` | Copilot verdict to its emoji |
-| `PR_FIELDS`, `REPO_QUERY`, `ONE_PR_QUERY`, `OPEN_BASES_QUERY`, `HISTORY_QUERY` | The GraphQL queries |
-
-GitHub and git (I/O):
-
-| Function | One line |
-| -------- | -------- |
-| `gh(args, check)` | Runs `gh`, raises `GhError` on failure |
-| `graphql(query, **vars)` | One GraphQL call, typed variables, raises on `errors` |
-| `rest(path)` | One REST GET, returns `(ok, data or message)` |
-| `current_repo()` | `owner/repo` of the current clone |
-| `open_prs(repo)`, `open_pr_bases(repo)`, `fetch_repo(repo, numbers)`, `fetch_one(repo, n)` | Read pull requests |
+| `HISTORY_QUERY` | The reviews of recent pull requests |
 | `fetch_rules(repo, base)` | Rulesets and classic protection merged into one summary |
 | `repo_uses_copilot(repo, prs)` | Whether Copilot reviews in this repository |
-| `base_membership`, `in_history(repo, base, sha)`, `behind_by(repo, base, sha)` | Where a commit sits against the base |
-| `merge_check(sha, parents, cwd)`, `make_merge_checker(repo)` | Redo a merge locally to tell a clean one from one edited by hand |
-| `load_config(repo, path)`, `deep_merge(a, b)` | Settings for one repository, layered |
 
 Pure logic (unit-tested):
 
@@ -56,10 +55,7 @@ Pure logic (unit-tested):
 | `classify_head_change`, `apply_head_change` | Whether a head moved since the approved briefing, and how |
 | `choose_method(meta, rules, preferred)` | The merge method the repository allows |
 | `diff_heads(before, now)` | Heads moved, pull requests opened or closed |
-| `parse_heads`, `parse_confirmed`, `apply_cli_overrides` | Command-line arguments |
 | `why_text`, `update_phrase`, `plan_text`, `print_table`, `print_brief` | Text for the user |
-
-Errors: `GhError`, `UsageError`.
 
 ## merge-queue: [`tests/test_mq.py`](../../merge-queue/tests/test_mq.py)
 
