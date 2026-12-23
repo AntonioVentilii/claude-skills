@@ -7,17 +7,17 @@ from typing import Any
 import github
 
 PR_FIELDS = """
-number title url isDraft createdAt state merged mergedAt mergedBy { login }
+number title url isDraft state merged mergedAt mergedBy { login }
 author { login __typename }
 baseRefName headRefName headRefOid
 isCrossRepository maintainerCanModify
 labels(first: 100) { totalCount nodes { name } }
 files(first: 100) { totalCount nodes { path } }
 timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT], last: 1) {
-  nodes { ... on BaseRefChangedEvent { createdAt previousRefName currentRefName } } }
+  nodes { ... on BaseRefChangedEvent { previousRefName currentRefName } } }
 mergeable mergeStateStatus reviewDecision
 autoMergeRequest { mergeMethod enabledAt }
-reviewRequests(first: 20) { nodes { requestedReviewer { __typename ... on Actor { login } ... on Team { slug } } } }
+reviewRequests(first: 20) { nodes { requestedReviewer { ... on Actor { login } } } }
 reviews(last: 100) { totalCount nodes { id url author { login __typename } state body submittedAt commit { oid } } }
 comments(last: 100) { nodes { url author { login __typename } createdAt } }
 reviewThreads(first: 100) { totalCount nodes { isResolved
@@ -33,7 +33,7 @@ commits(last: 1) { nodes { commit { oid statusCheckRollup { state contexts(first
 """
 
 REPO_FIELDS = """
-nameWithOwner isPrivate viewerPermission
+isPrivate viewerPermission
 defaultBranchRef { name }
 autoMergeAllowed squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed deleteBranchOnMerge
 """
