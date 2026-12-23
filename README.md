@@ -60,4 +60,5 @@ that day comes.
 
 ## License
 
-[MIT](./LICENSE): use, change and share these skills freely, keeping the copyright notice.
+[MIT](./LICENSE): use, change and share these skills freely, keeping the copyright
+and license notice.
