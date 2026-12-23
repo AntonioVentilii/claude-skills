@@ -24,7 +24,7 @@
 
 ```bash
 make test      # every test, no network
-python3 -m unittest discover -s merge-queue/tests -k Copilot   # only the tests matching a name
+python3 -m unittest discover -s merge-queue/tests -k copilot   # only the tests matching a name
 ```
 
 Git 2.38 or later is needed for the tests that redo merges (`git merge-tree`).
