@@ -4,9 +4,9 @@ For a gate, a setting or a subcommand of
 [`merge-queue/scripts/`](../../../merge-queue/scripts/). A change to what a gate decides
 changes what the skill merges: ask Antonio first ([`governance.md`](../governance.md)).
 
-1. Write the failing test first in
-   [`merge-queue/tests/test_mq.py`](../../../merge-queue/tests/test_mq.py), with the builders in
-   [`reusability.md`](../reusability.md#merge-queue-teststest_mqpy).
+1. Write the failing test first, in the `test_<module>.py` of the gate
+   ([`testing.md`](../testing.md)), with the builders in
+   [`reusability.md`](../reusability.md#merge-queue-testssupportpy).
 2. Change the pure function that owns the gate ([`gates.py`](../../../merge-queue/scripts/gates.py) and
    the modules it imports). Keep `gh`
    calls in the I/O functions and pass their results in ([`patterns.md`](../patterns.md#scripts)).
