@@ -2,6 +2,7 @@
 
 import unittest
 
+from context import github
 from support import (
     GREEN,
     MAIN_MERGED_IN,
@@ -188,3 +189,8 @@ class Queue(unittest.TestCase):
         ]
         out = status_json(p)
         self.assertEqual(out["all_heads"], {"598": "aaaaaaa1", "610": "bbbbbbb2"})
+
+    def test_without_the_list_of_open_prs_the_ones_read_are_used(self) -> None:
+        prs = [reviewed(number=1, headRefName="a"), reviewed(number=2, baseRefName="a")]
+        out = status_json(prs, only=[1, 2], open_bases=github.GhError("HTTP 502"))
+        self.assertEqual(by_number(out)[1]["dependents"], [2])

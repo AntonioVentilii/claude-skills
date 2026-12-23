@@ -2,7 +2,8 @@
 
 import unittest
 
-from support import Json, by_number, reviewed, run_status, status_json
+from context import relations
+from support import Json, by_number, pr, reviewed, run_status, status_json
 
 
 def touching(*paths: str) -> Json:
@@ -46,3 +47,16 @@ class Relations(unittest.TestCase):
         many = {"totalCount": 150, "nodes": [{"path": "a"}]}
         out = status_json([reviewed(files=many)])
         self.assertIn("shared-files check only saw the first 100", " ".join(out["queue"][0]["warnings"]))
+
+    def test_the_first_of_two_prs_on_the_same_file_has_nothing_to_wait_for(self) -> None:
+        prs = [pr(number=n, files=touching("a.py")) for n in (1, 2, 3)]
+        queue: list[Json] = [
+            {"number": n, "next": step, "warnings": []} for n, step in ((1, "merge"), (2, "skip"), (3, "update"))
+        ]
+        relations.note_overlaps(queue, prs)
+        self.assertEqual([r.get("overlaps") for r in queue], [None, None, {1: ["a.py"]}])
+
+    def test_a_pr_is_not_its_own_dependent(self) -> None:
+        queue: list[Json] = [{"number": 1, "head": "main", "warnings": []}]
+        relations.note_dependents(queue, [(1, "main")], "main")
+        self.assertNotIn("dependents", queue[0])

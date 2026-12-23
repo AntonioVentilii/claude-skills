@@ -85,7 +85,7 @@ class Sections(unittest.TestCase):
         self.assertIn("after the PRs above land", row105)
         row100 = row(text, 100)
         self.assertIn("🟡", row100)
-        self.assertNotIn("all gates pass", row100)
+        self.assertIn("1 check(s) green", row100)
         self.assertTrue(text.rstrip().endswith("Reply to go ahead."), text[-200:])
         self.assertIn("only when someone else owns the files", text)
 

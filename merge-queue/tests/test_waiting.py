@@ -1,4 +1,4 @@
-"""Waiting for CI, on a clock the test moves."""
+"""Waiting for CI or for a merge, on a clock the test moves."""
 
 import json
 import unittest

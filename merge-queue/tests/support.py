@@ -190,7 +190,7 @@ class Answers:
     only: list[int] | None = None
     approved_heads: list[str] | None = None
     compare: Json | None = None
-    open_bases: list[tuple[int, str]] | None = None
+    open_bases: list[tuple[int, str]] | Exception | None = None
     base_commits: Iterable[str] = ("b", "m652")
     merge_checker: Callable[[str, list[str]], str | None] | None = None
 
@@ -222,7 +222,8 @@ def run_status(prs: list[Json], fmt: str = "json", **answers: Any) -> str:
     printed = io.StringIO()
     with contextlib.ExitStack() as stack:
         for name, answer in replaced.items():
-            stack.enter_context(mock.patch.object(status, name, return_value=answer))
+            how = "side_effect" if isinstance(answer, Exception) else "return_value"
+            stack.enter_context(mock.patch.object(status, name, **{how: answer}))
         rest = fake_rest(given.rules, given.compare, given.base_commits)
         stack.enter_context(mock.patch.object(github, "rest", side_effect=rest))
         stack.enter_context(contextlib.redirect_stdout(printed))

@@ -1,4 +1,4 @@
-"""The merge method the repository leaves."""
+"""What GitHub enforces on the base branch, and the merge method it leaves."""
 
 import unittest
 from unittest import mock
