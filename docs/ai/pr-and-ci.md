@@ -18,15 +18,39 @@ with `Test:` or `Fix:`.
 
 ## Local gates
 
-Run before opening the pull request:
+Run before opening the pull request, in a virtual environment (`duplication` also needs Node):
 
 ```bash
-python3 -m unittest discover -s merge-queue/tests
-git diff -U0 origin/main... | grep -P '^\+(?!\+\+).*(\x{2014}|\s\x{2013}\s)'   # rule 14, on the lines you wrote: prints nothing when clean
+pip install -r .github/requirements-checks.txt
+git fetch origin && make check
 ```
+
+`make check` runs the same targets as CI, and each one runs on its own (`make limits`). The commands
+live in the [`Makefile`](../../Makefile), the tool versions in
+[`requirements-checks.txt`](../../.github/requirements-checks.txt) and in the `Makefile` for jscpd.
+
+## CI
+
+[`checks.yml`](../../.github/workflows/checks.yml) runs on every pull request into `main` and on every
+push to it:
+
+| Job | `make` targets | What fails it |
+| --- | -------------- | ------------- |
+| `lint` | `lint`, `format-check` | A ruff rule of [`pyproject.toml`](../../pyproject.toml), or unformatted code |
+| `typecheck` | `typecheck` | An error of mypy in strict mode |
+| `test` | `test` | A failing test, on the oldest and the newest Python checked |
+| `limits` | `limits`, `skills` | A file over its line limit, a dash used as a break (rule 14), a skill without its help page or install line |
+| `duplication` | `duplication` | Copied Python or skill text |
+| `checks-pass` | | Any job above not green |
+
+**Baselines only shrink.** What broke a check before the gate existed is listed in `pyproject.toml` and
+in [`limits-baseline.json`](../../.github/scripts/limits-baseline.json). When a change improves a file
+listed there, lower or remove its entry in the same pull request: `make limits` fails until the counts
+match. New code gets no entry.
 
 ## The `main` branch
 
-Pull requests merge into `main` by squash only. The `main` ruleset requires one approving review,
-every review thread resolved, and the Copilot code review; code scanning (CodeQL) and code quality
-run on it. Antonio merges every pull request by hand. There is no CI workflow yet.
+Pull requests merge into `main` by squash only. The `main` ruleset requires `checks-pass` on a branch
+up to date with `main`, one approving review, a code owner review and every review thread resolved;
+the Copilot code review, code scanning (CodeQL) and code quality run on it too. Antonio merges every
+pull request by hand.

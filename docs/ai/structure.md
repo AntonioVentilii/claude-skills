@@ -11,6 +11,12 @@
   scripts/               executable helpers the SKILL.md runs (merge-queue)
   tests/                 unit tests of the scripts (merge-queue)
   config/                per-repository settings read by the scripts (merge-queue)
+.github/
+  workflows/checks.yml   the quality gate, ending in the checks-pass job
+  scripts/               the checks written for this repository, and the limits baseline
+  requirements-checks.txt  the pinned tools of the gate
+Makefile                 the commands of the gate, run by CI and locally
+pyproject.toml           ruff and mypy settings, with their baselines
 docs/ai/                 these agent docs
 AGENTS.md, CLAUDE.md     the entry point for agents, and its pointer
 README.md                the skills list and how to install them, for people
@@ -35,6 +41,8 @@ Today's skills:
   test in its `tests/`.
 - **A new project for `prototype-to-app-port`**: `references/project-profile-<project>.md`, copied
   from `project-profile-TEMPLATE.md`.
+- **A check of this repository itself**: a script in `.github/scripts/`, a target in the `Makefile`
+  and a job in `checks.yml` that `checks-pass` needs.
 - **Per-repository settings of `merge-queue`**: an entry in `config/repos.json`, never a new file.
 
 ## Which way dependencies point

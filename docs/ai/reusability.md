@@ -83,6 +83,13 @@ Errors: `GhError`, `UsageError`.
 | [`assets/tracker-template.md`](../../prototype-to-app-port/assets/tracker-template.md) | The living tracker of a port |
 | [`assets/kickoff-template.md`](../../prototype-to-app-port/assets/kickoff-template.md) | The kickoff of a port |
 
+## The quality gate: [`.github/scripts/`](../../.github/scripts/)
+
+| File | One line |
+| ---- | -------- |
+| [`check_limits.py`](../../.github/scripts/check_limits.py) | Line limits and the dash rule, against a baseline that only shrinks |
+| [`check_skills.py`](../../.github/scripts/check_skills.py) | Every skill has its frontmatter, `## Help`, help page and install line |
+
 ## sapiens
 
 Only its `SKILL.md` and help page.
