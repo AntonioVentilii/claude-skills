@@ -53,8 +53,6 @@ end are named so nobody copies them.
 - **God file.** [`merge-queue/scripts/mq.py`](../../merge-queue/scripts/mq.py) is over 1500 lines,
   with long functions: `evaluate_pr` (159 lines), `cmd_status` (142), `print_brief` (134),
   `eval_copilot` (77). New code goes in small functions, and the file is due to be split by concern.
-- **Dashes as breaks** (rule 14): em dashes, and en dashes with spaces around them, appear in most
-  skill text and in the root `README.md`. Do not add new ones.
 - **The same settings described twice.** The `_doc` string in
   [`config/repos.json`](../../merge-queue/config/repos.json) restates the keys and values that
   `DEFAULTS` in `mq.py` already documents (rule 5).

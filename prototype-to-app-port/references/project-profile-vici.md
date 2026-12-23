@@ -1,4 +1,4 @@
-# Project profile — VICI (vici-app)
+# Project profile: VICI (vici-app)
 
 The concrete layer for porting VICI design prototypes into the production app.
 Pair with the universal core in `../SKILL.md`. Distilled from the full V1.4 port.
@@ -24,7 +24,7 @@ Pair with the universal core in `../SKILL.md`. Distilled from the full V1.4 port
 
 ## Hard guardrails (paste verbatim into every agent prompt)
 - **NEVER reference the external design source** in code/comments/commits/PRs/
-  issues — no "prototype", "V1.x", `*.jsx` design paths, "VICI WebApp", "beta
+  issues: no "prototype", "V1.x", `*.jsx` design paths, "VICI WebApp", "beta
   Vx". Justify changes from the code's own perspective. The design source is for
   YOUR eyes only.
 - **Terminology:** always "prediction"/"call", never "bet" (legal "wagering"
@@ -35,33 +35,33 @@ Pair with the universal core in `../SKILL.md`. Distilled from the full V1.4 port
   the regenerated declarations, and COMMIT them in the same PR.** CI's
   `satellite-schema` job fails on unformatted/missing declarations. (Default-
   value / logic-only changes often produce zero real `.did` change after
-  prettier — that's fine.)
+  prettier: that's fine.)
 - **Shared generated artifact (SERIALIZE schema chunks):** the satellite emits
   ONE `satellite_extension.did`. Two parallel PRs that change the satellite
-  schema WILL conflict — do satellite-schema chunks one at a time. FE-only
+  schema WILL conflict: do satellite-schema chunks one at a time. FE-only
   chunks parallelize freely.
 - **Collection names live in TWO places that must stay in sync:** `juno.config.ts`
   and the `Collection` enum in `src/lib/constants/collections.constants.ts`.
-- **`@junobuild/core` is FE-only** — never import from `src/satellite/` (use
+- **`@junobuild/core` is FE-only**: never import from `src/satellite/` (use
   `@junobuild/functions`). Local replica = `juno emulator start` (never
   `dfx start`).
 - **Svelte 5 runes only** (`$props`/`$state`/`$derived`/`$effect`; no `export let`
   / `$:`); `interface Props` + destructure. **No hidden reactive captures**: a
-  top-level IIFE reading `$props`/`$state` freezes the value at init — use
+  top-level IIFE reading `$props`/`$state` freezes the value at init; use
   `$derived`/`$derived.by`; `svelte-check` won't catch it.
 - **ESLint landmines:** no `0n` (use `ZERO` from `$lib/constants/app.constants`);
   no `return undefined;` (bare `return;`); no relative imports across folders
   under `src/**` (use `$lib`); `lucide-svelte/icons` SUBPATH imports (never the
   root `lucide-svelte`).
 - **Time vars:** `_ms` (milliseconds, default) / `_ns` (nanoseconds, protocol).
-- **Theming:** token-based colors only (no dark-only rgba — must adapt across
+- **Theming:** token-based colors only (no dark-only rgba, must adapt across
   dark/light/peach themes). **Reduced-motion-gate every animation/transition.**
 - **i18n:** custom `t({locale,key})`; 7 locale catalogs
   `src/lib/constants/messages/{en,it,es,de,fr,pt,zh-CN}.ts` (+ a TODO toward 10);
   every new user-facing string in all 7; `npm run check:i18n` must pass.
   Non-translatable literals (emails/URLs) → a CONSTANT (e.g.
   `contact.constants.ts`), not a per-locale key.
-- **Environment posture:** app + satellite are STAGING — data loss acceptable; no
+- **Environment posture:** app + satellite are STAGING, data loss acceptable; no
   migration unless asked, but WARN first. For legacy-data bugs prefer WIPING bad
   docs over carrying compat code. The FE talks to icdc-core **PRODUCTION**.
   (PR #263 wired both networks: `--staging`=icdc-core staging,
@@ -81,7 +81,7 @@ Aggregate shortcut: `npm run quality` = format + lint + i18n.
 ## Orchestration specifics
 - **Default branch:** `main`.
 - **Review bot:** GitHub Copilot auto-reviews any ready-for-review PR with `main`
-  base. Agents can't see it — orchestrator polls
+  base. Agents can't see it: orchestrator polls
   `gh api repos/AntonioVentilii/vici-app/pulls/N/comments|reviews`, filter
   `user.login | test("opilot")`, ~150–220s after open (slow on big generated/
   `.did` diffs; re-poll). For each nit: fix + reply + **resolve the thread**
@@ -99,7 +99,7 @@ Aggregate shortcut: `npm run quality` = format + lint + i18n.
   → `.claude/rules/*` (thin Claude pointers). Area READMEs:
   `docs/ai/frontend/README.md`, `docs/ai/satellite/README.md`,
   `docs/ai/backend/README.md`. Engine: `docs/engine-integration.md`.
-- **Reusability catalog:** `docs/ai/frontend/reusability.md` — check before
+- **Reusability catalog:** `docs/ai/frontend/reusability.md`, check before
   creating any new component/util/store/service.
 - **Tracker home (outside repo):**
   `~/.claude/projects/-Users-antonio-ventilii-projects-vici-app/vNN-port/TRACKER.md`
@@ -108,15 +108,15 @@ Aggregate shortcut: `npm run quality` = format + lint + i18n.
 - **Memory/feedback notes:**
   `~/.claude/projects/-Users-antonio-ventilii-projects-vici-app/memory/`.
 
-## Known divergences from the prototype (logged, intentional — don't "fix" back)
+## Known divergences from the prototype (logged, intentional: don't "fix" back)
 - **Sign-in provider list:** real II/Passkey/Google/Dev + Apple/email "Soon"
   placeholders (a logged divergence).
 - **ViciAvatar generator seeded by `principal`** (`ViciAvatar.svelte` +
-  `vici-avatar.utils.ts`) — deliberate; real-user default-avatar wiring exists in
+  `vici-avatar.utils.ts`): deliberate; real-user default-avatar wiring exists in
   `profile/Avatar.svelte`.
 - **Social → Arena rename:** the social hub lives under `/arena` (ArenaPage,
   ArenaOverviewStrip, FriendsTab, ActivityFeed). An audit may falsely read this
-  as "social hub missing" — it's not.
+  as "social hub missing": it's not.
 - **Prototype-matching placeholders kept:** CSV export, album download, 2FA,
   worlds top-contributors. **Skipped** (absent from prototype): public league
   directory.

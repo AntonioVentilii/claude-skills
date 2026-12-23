@@ -56,9 +56,9 @@ def ctx(**kw):
     return c
 
 
-GREEN = "## Pull request overview\n🟢 **Approval recommended** — small, safe change."
-BLUE = "🔵 **Needs a closer look** — touches auth."
-YELLOW = "🟡 **Changes recommended** — bug in loop."
+GREEN = "## Pull request overview\n🟢 **Approval recommended** \u2014 small, safe change."
+BLUE = "🔵 **Needs a closer look** \u2014 touches auth."
+YELLOW = "🟡 **Changes recommended** \u2014 bug in loop."
 
 
 class Verdict(unittest.TestCase):

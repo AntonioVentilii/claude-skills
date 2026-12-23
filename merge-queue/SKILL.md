@@ -200,7 +200,7 @@ In order, for each PR. Any failure → `next: skip` with the reason in `blockers
    Then CI must pass on the new head before merging: every check green,
    GitHub's aggregate check state not worse, and every check the branch rules
    require actually reported.
-   **With `"update": "rebase"` only — "mergeable" doesn't mean "rebaseable".** GitHub's conflict check is a
+   **With `"update": "rebase"` only: "mergeable" doesn't mean "rebaseable".** GitHub's conflict check is a
    merge. A rebase replays the PR's commits one by one, and it conflicts when
    the PR still carries commits of another PR that was already squash-merged
    (typically a PR that was stacked on it), or when the PR has merge commits.
