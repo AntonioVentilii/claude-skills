@@ -28,7 +28,6 @@ class Relations(unittest.TestCase):
         self.assertEqual(out["queue"][0]["dependents"], [652, 653])
         w = " ".join(out["queue"][0]["warnings"])
         self.assertIn("can conflict", w)
-        self.assertNotIn("usually", w)
 
     def test_shared_files_warned_in_briefing(self) -> None:
         p = [

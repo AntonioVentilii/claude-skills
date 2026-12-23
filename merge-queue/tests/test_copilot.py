@@ -110,7 +110,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.ev(p, confirmed="R2")["status"], "ok")
 
     def test_retargeted_pr_explains_missing_copilot(self) -> None:
-        moved = conn({"createdAt": "2026-11-20T10:00:00Z", "previousRefName": "av/base", "currentRefName": "main"})
+        moved = conn({"previousRefName": "av/base", "currentRefName": "main"})
         cp = self.ev(pr(timelineItems=moved))
         self.assertEqual(cp["status"], "missing")
         self.assertIn("opened against `av/base` and moved to `main`", cp["detail"])

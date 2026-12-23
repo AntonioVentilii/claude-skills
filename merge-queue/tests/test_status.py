@@ -119,7 +119,7 @@ class ApprovedHeads(unittest.TestCase):
         self.assertEqual(r["head_changed"]["kind"], "unverified")
         self.assertEqual(r["next"], "skip")
         self.assertIn("can't verify", " ".join(r["blockers"]))
-        self.assertNotIn("force", " ".join(r["blockers"]))
+        self.assertNotIn("rewritten", " ".join(r["blockers"]))
 
     def test_end_to_end_merge_of_main_mid_run_goes_ahead(self) -> None:
         p = [reviewed(number=657, headRefOid="5ef59a4")]

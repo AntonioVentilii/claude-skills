@@ -87,7 +87,7 @@ def comment(author: Json = ME, at: str = LATER, url: str = "https://x/c1") -> Js
 def thread(*, resolved: bool) -> Json:
     """A thread Copilot opened with the review that review() builds."""
     first = {"author": CP, "createdAt": "2026-11-01T10:00:00Z", "pullRequestReview": {"id": "R1"}}
-    return {"isResolved": resolved, "isOutdated": False, "comments": conn(first)}
+    return {"isResolved": resolved, "comments": conn(first)}
 
 
 def commit(oid: str, *parents: str) -> Json:
@@ -199,7 +199,6 @@ def run_status(prs: list[Json], fmt: str = "json", **answers: Any) -> str:
     """What `status` prints, with GitHub and the clone replaced by `Answers(**answers)`."""
     given = Answers(**answers)
     repo = {
-        "nameWithOwner": "o/r",
         "isPrivate": True,
         "viewerPermission": "ADMIN",
         "defaultBranchRef": {"name": "main"},
