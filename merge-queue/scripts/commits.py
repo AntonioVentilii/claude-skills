@@ -9,7 +9,7 @@ import github
 
 MergeChecker = Callable[[str, list[str]], "str | None"]
 
-# A merge of the base has two; an octopus merge can\'t be redone with merge-tree.
+# A merge of the base has two; an octopus merge can't be redone with merge-tree.
 MERGE_PARENTS = 2
 
 
