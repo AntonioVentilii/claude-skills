@@ -41,8 +41,8 @@ Don't run `gh` or the script, and change nothing.
 
 ## 0. Parse the invocation
 
-Defaults come from `SKILL/config/repos.json` (`"*"` → `"owner/*"` → `"owner/repo"`),
-then whatever the user said overrides them. Map their words to flags:
+The defaults are in the table below. `SKILL/config/repos.json` overrides them (`"*"` → `"owner/*"` →
+`"owner/repo"`), then whatever the user said. Map their words to flags:
 
 | User says | Flag | Default |
 |---|---|---|
