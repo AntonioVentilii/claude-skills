@@ -27,7 +27,7 @@ Today's skills:
 
 | Skill | Files beyond `SKILL.md` and `references/help.md` |
 | ----- | ------------------------------------------------ |
-| [`merge-queue/`](../../merge-queue/) | `scripts/` (`mq.py` and the modules it imports), `tests/test_mq.py`, `config/repos.json`, `references/mcp-fallback.md` |
+| [`merge-queue/`](../../merge-queue/) | `scripts/` (`mq.py` and the modules it imports), `tests/`, `config/repos.json`, `references/mcp-fallback.md` |
 | [`prototype-to-app-port/`](../../prototype-to-app-port/) | `references/` (orchestration, decisions and tracker, agent prompt, project profiles), `assets/` (tracker and kickoff templates) |
 | [`sapiens/`](../../sapiens/) | none |
 

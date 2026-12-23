@@ -61,6 +61,7 @@ Pure logic (unit-tested):
 
 | Builder | One line |
 | ------- | -------- |
+| `github`, `pull_requests` from [`context.py`](../../merge-queue/tests/context.py) | The modules under test, importable from the tests folder |
 | `pr(**kw)` | A green, mergeable pull request; override any field |
 | `conn(*items)` | A GraphQL connection |
 | `review(body, ...)`, `thread(resolved, ...)` | A Copilot review; a review thread with replies |
