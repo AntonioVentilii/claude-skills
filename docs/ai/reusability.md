@@ -32,7 +32,7 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | [`table.py`](../../merge-queue/scripts/table.py) | `table_lines(out)` | The plain table of `--format table`, as lines |
 | [`gates.py`](../../merge-queue/scripts/gates.py) | `evaluate_pr(pr, ctx)` | Every gate for one pull request, in order, and its `next` |
 | | `is_release_pr(pr, cfg)`, `rebase_risk(pr)` | Why a pull request is a release one; why a rebase would conflict |
-| [`copilot.py`](../../merge-queue/scripts/copilot.py) | `eval_copilot(pr, cfg, ...)`, `copilot_verdict(body)` | The Copilot gate; green, blue, yellow or none |
+| [`copilot.py`](../../merge-queue/scripts/copilot.py) | `eval_copilot(pr, ctx)`, `copilot_verdict(body)` | The Copilot gate; green, blue, yellow or none |
 | | `is_copilot(actor)`, `is_addressing_author(actor, cfg)` | Who wrote what |
 | | `commits_after_review`, `after_review_text` | Commits pushed after a Copilot review |
 | | `repo_uses_copilot(repo, prs)` | Whether Copilot reviews in this repository |
