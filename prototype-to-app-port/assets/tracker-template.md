@@ -1,14 +1,14 @@
-# <PROJECT> <VERSION> Port — Live Tracker
+# <PROJECT> <VERSION> Port: Live Tracker
 
 **Source of truth for status.** Follow the prototype-to-app-port skill. Keep
-every status CURRENT — the user checks this and a stale row erodes trust.
+every status CURRENT: the user checks this and a stale row erodes trust.
 
 > If this is a DELTA port (a new version of an already-shipped prototype): the
 > prior version is fully shipped. This tracks ONLY the diff. Step 1 = run the
 > old↔new prototype diff and replace the placeholder wave plan below with the
 > real chunks.
 
-Legend — **Status:** `todo` · `analysis` · `in-progress` · `pr-open` ·
+Legend. **Status:** `todo` · `analysis` · `in-progress` · `pr-open` ·
 `merged` · `done` · `blocked` · `deferred` · `skip`.
 **Triage:** `fe-portable` · `data/backend` · `decision` · `cross-repo-gated` ·
 `infra-blocked`.

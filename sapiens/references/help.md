@@ -39,7 +39,7 @@ It works in any language.
 > in `useMemo` (or the callback in `useCallback`).
 >
 > Caveat: only worth it if the child is memoized (`React.memo`) or the value
-> feeds a dependency array, otherwise memoization costs more than it saves.
+> feeds a dependency array; otherwise memoization costs more than it saves.
 
 ## When it gets longer on purpose
 

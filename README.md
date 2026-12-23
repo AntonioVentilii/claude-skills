@@ -7,14 +7,14 @@ into `~/.claude/skills/` so Claude Code loads it locally.
 
 ## Skills
 
-- **`prototype-to-app-port/`** — methodology for porting a design prototype (or a
+- **`prototype-to-app-port/`**: methodology for porting a design prototype (or a
   new prototype version) into a production codebase with high fidelity. Stack-
   agnostic core + swappable per-project profiles (e.g. `project-profile-vici.md`).
-- **`sapiens/`** — concise-but-complete communication mode. The middle ground
+- **`sapiens/`**: concise-but-complete communication mode. The middle ground
   between [caveman](https://github.com/JuliusBrussee/caveman) (too lossy) and
   default verbosity (too prolisso): keeps explanations, caveats, and findings
   while cutting preamble and padding. Language-agnostic. Trigger with `/sapiens`.
-- **`merge-queue/`** — a merge queue for repos without GitHub's native one
+- **`merge-queue/`**: a merge queue for repos without GitHub's native one
   (personal repos, private repos on Free/Team). PRs into the default branch
   only, oldest-first, one at a time: ready-for-review → Copilot review handled
   (green/blue/yellow; blue ones confirmed with you) → approvals → update with
@@ -46,7 +46,7 @@ keeps it backed up + syncable across machines.
 ## Add or edit a skill
 
 1. Edit files under the skill folder here (this repo).
-2. Commit + push — that's the backup.
+2. Commit + push: that's the backup.
 3. New skill? Create its folder, then symlink it into `~/.claude/skills/`.
 4. Give it a `references/help.md` (what it does, examples of what to type) and a
    short `## Help` section in its SKILL.md that shows that page on "help" and stops.
@@ -54,7 +54,7 @@ keeps it backed up + syncable across machines.
 ## Future: share as a plugin
 
 This repo can double as a Claude Code **plugin marketplace** when you want to
-share skills with a team — the same folders install via the plugin system from
+share skills with a team: the same folders install via the plugin system from
 the git URL. No restructuring needed to start; add a marketplace manifest when
 that day comes.
 

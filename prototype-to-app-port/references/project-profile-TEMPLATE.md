@@ -1,18 +1,18 @@
-# Project profile — TEMPLATE
+# Project profile: TEMPLATE
 
 Copy this to `project-profile-<repo>.md` and fill it in *with the user* the first
 time you port into a repo. This is the swappable layer: the universal core in
 SKILL.md stays the same, this file makes it concrete. Everything an agent needs
-that it can't infer goes here. Keep it accurate — it's pasted into agent prompts.
+that it can't infer goes here. Keep it accurate: it's pasted into agent prompts.
 
 ## Repo & stack
 - **App repo (what you change):** `<path>`
 - **Stack:** `<framework + language + key infra in one line>`
-- **Related repos you must NOT edit from here:** `<paths>` — consume via `<how>`;
+- **Related repos you must NOT edit from here:** `<paths>`. Consume via `<how>`;
   for changes there, file a cross-linked issue.
 
 ## Prototype sources
-- **Current prototype (target):** `<path>` — `<format: HTML/JSX/Figma/etc>`
+- **Current prototype (target):** `<path>`, `<format: HTML/JSX/Figma/etc>`
 - **Prior version (delta baseline):** `<path or n/a>`
 - **Key prototype files:** `<screens, styles, data, etc>`
 
@@ -35,7 +35,7 @@ that it can't infer goes here. Keep it accurate — it's pasted into agent promp
 ## Quality gates (exact commands, in order)
 ```
 <sync>
-<lint — include any heap/memory flag the repo needs>
+<lint, include any heap/memory flag the repo needs>
 <format check/write>
 <type / framework check>
 <i18n check>

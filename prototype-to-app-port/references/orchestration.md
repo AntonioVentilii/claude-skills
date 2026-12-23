@@ -1,4 +1,4 @@
-# Orchestration playbook — running a port as parallel atomic PRs
+# Orchestration playbook: running a port as parallel atomic PRs
 
 How the work actually runs. The orchestrator (you) decomposes, dispatches,
 polls the review bot, and keeps the tracker live; background sub-agents each own
@@ -24,7 +24,7 @@ backend schema slice. Heuristics:
 
 - Small enough to review in one sitting; large enough to be self-contained.
 - Minimizes overlap with other in-flight chunks (shared files = merge pain).
-- Has a clear "done" — gates pass, surface matches prototype, PR opens green.
+- Has a clear "done": gates pass, surface matches prototype, PR opens green.
 - If a chunk needs a backend/schema change *and* FE wiring, consider splitting:
   schema first (serialized), FE wiring after it merges.
 
@@ -35,17 +35,17 @@ Every dispatched agent gets a self-contained brief (see
 reference for *that surface only*, the full guardrails (copied from the project
 profile), the exact quality-gate commands, and the instruction to open a
 **ready-for-review** PR based on `main`. Agents work blind to each other and to
-the review bot — everything they need is in the prompt.
+the review bot: everything they need is in the prompt.
 
 ## Dispatch: parallel background agents in worktrees
 
 - Each agent branches off `origin/main` in its **own git worktree** so parallel
   work never collides on the working tree.
 - Run independent chunks **concurrently** (dispatch them in the same turn).
-- Don't read an agent's full transcript/JSONL — it overflows context. Read its
+- Don't read an agent's full transcript/JSONL: it overflows context. Read its
   **final report** and your own poll output.
 - **Worktree branch-locked** (another worktree already holds the branch): reset
-  your branch ref to `origin/<branch>` and push `HEAD:<branch>` — a normal
+  your branch ref to `origin/<branch>` and push `HEAD:<branch>`: a normal
   fast-forward, no force needed.
 
 ## The review-bot loop (reply AND resolve)
@@ -53,10 +53,10 @@ the review bot — everything they need is in the prompt.
 If the repo has an automated PR reviewer (e.g. Copilot) that triggers on
 ready-for-review PRs targeting `main`:
 
-1. **Agents can't see the bot** — only the orchestrator polls. Query the PR's
+1. **Agents can't see the bot**: only the orchestrator polls. Query the PR's
    review comments and reviews (e.g. `gh api .../pulls/N/comments` and
    `.../reviews`, filtering for the bot's `user.login`). Big generated/IDL diffs
-   make the bot slow — poll ~150–220s after opening, then re-poll.
+   make the bot slow: poll ~150–220s after opening, then re-poll.
 2. For each nit: **fix it, reply to the comment, AND resolve the review thread.**
    Replying alone leaves the thread "unresolved" in the UI. Resolve via the
    platform's API (e.g. GraphQL `resolveReviewThread`, matched on the thread's
@@ -69,11 +69,11 @@ nit but 9 still-"unresolved" threads reads as not-done to a busy reviewer.
 
 ## Serialization: shared generated artifacts
 
-Some builds regenerate a **single shared file** from many inputs — a schema
+Some builds regenerate a **single shared file** from many inputs: a schema
 IDL/`.did`, a generated client, a combined types bundle. Two PRs that both
 change that input will both regenerate the file and **always conflict**.
 
-Rule: **serialize every chunk that touches such an artifact** — one at a time,
+Rule: **serialize every chunk that touches such an artifact**: one at a time,
 fire the next when the prior merges. Everything that doesn't touch it
 parallelizes freely. Identify these artifacts in the project profile so agents
 and you both know which chunks are "serial-only."
@@ -100,7 +100,7 @@ reconcile both PRs to it.
 
 To fix review nits on an existing PR, **spawn a fresh agent pointed at the
 existing PR branch** rather than trying to continue (resume/SendMessage to) the
-original agent — continuation is unreliable. Give the fresh agent the branch
+original agent: continuation is unreliable. Give the fresh agent the branch
 name, the specific comments to address, and the same guardrails + gates.
 
 ## Waves
