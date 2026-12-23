@@ -23,7 +23,7 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | | `fetch_repo(repo, numbers)`, `fetch_one(repo, n)` | Pull requests with every field the gates read (`PR_FIELDS`) |
 | [`commits.py`](../../merge-queue/scripts/commits.py) | `base_membership`, `in_history`, `behind_by` | Where a commit sits against the base |
 | | `merge_check(sha, parents, cwd)`, `make_merge_checker(repo)` | Redo a merge locally to tell a clean one from one edited by hand |
-| [`settings.py`](../../merge-queue/scripts/settings.py) | `DEFAULTS`, `CHOICES` | Built-in settings, and the values of those with a fixed list |
+| [`settings.py`](../../merge-queue/scripts/settings.py) | `DEFAULTS`, `CHOICES` | Built-in settings; the values of those a flag can set to one of a few |
 | | `load_config(repo, path)`, `deep_merge(a, b)`, `apply_cli_overrides(cfg, args)` | Settings for one repository, layered |
 | [`arguments.py`](../../merge-queue/scripts/arguments.py) | `parse_heads`, `parse_confirmed`, `UsageError` | The `N=value` pairs of the command line |
 | [`briefing.py`](../../merge-queue/scripts/briefing.py) | `brief_lines(out)` | The briefing as lines, one function per section |
@@ -36,7 +36,6 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | [`gates.py`](../../merge-queue/scripts/gates.py) | `evaluate_pr(pr, ctx)` | Every gate for one pull request, in order, and its `next` |
 | | `ACTIONABLE` | The `next` values of a pull request that can still merge |
 | | `exclusion(pr, ctx)` | Why a pull request is not part of the queue, or `None` |
-| | `unseen_by_copilot(after_review)` | The warnings about code pushed after the Copilot review |
 | | `is_release_pr(pr, cfg)`, `rebase_risk(pr)` | Why a pull request is a release one; why a rebase would conflict |
 | [`copilot.py`](../../merge-queue/scripts/copilot.py) | `eval_copilot(pr, ctx)`, `copilot_verdict(body)` | The Copilot gate; green, blue, yellow or none |
 | | `is_copilot(actor)`, `is_addressing_author(actor, cfg)` | Who wrote what |
