@@ -3,10 +3,14 @@
 ## What is tested
 
 - **`merge-queue/scripts/mq.py`**: [`merge-queue/tests/test_mq.py`](../../merge-queue/tests/test_mq.py),
-  with the standard `unittest`. The tests call the pure functions (`evaluate_pr`, `eval_copilot`,
-  `classify_head_change`, `brief_lines` and the rest) on pull requests built by the builders in
+  with the standard `unittest`. The tests call the pure functions of `mq.py` (`evaluate_pr`,
+  `eval_copilot`, `classify_head_change` and the rest) and those of
+  [`briefing.py`](../../merge-queue/scripts/briefing.py) (`brief_lines`, `why_text`, `plan_text`) on
+  pull requests built by the builders in
   [`reusability.md`](./reusability.md#merge-queue-teststest_mqpy). No test calls `gh` or GitHub; the
   few that need git build a throwaway repository with `git_repo_with_merges()`.
+- **[`table.py`](../../merge-queue/scripts/table.py)**:
+  [`test_table.py`](../../merge-queue/tests/test_table.py), line by line.
 - **The shape of every skill**: [`check_skills.py`](../../.github/scripts/check_skills.py) (`make skills`).
 - **The meaning of skill text** (`SKILL.md`, references, help pages) has no automatic test. Read the change as the
   model would, top to bottom, and check that every path it names exists inside the skill's folder.
