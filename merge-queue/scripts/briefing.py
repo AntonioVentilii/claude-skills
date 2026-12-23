@@ -173,7 +173,7 @@ def _settings(out: dict[str, Any]) -> Iterator[str]:
 def _gates(out: dict[str, Any]) -> Iterator[str]:
     yield "\n### Gates (a PR that fails any of them is skipped, never fixed)"
     yield "1. Ready for review: not a draft, no hold/WIP label or title."
-    if out["copilot_mode"] == "required" or (out["copilot_mode"] != "off" and out["repo_uses_copilot"]):
+    if out["copilot_mode"] == "required" or out["repo_uses_copilot"]:
         yield "2. Copilot review has arrived (it's never requested for you) and is handled:"
         yield "   - green: every Copilot thread resolved;"
         yield "   - blue: threads resolved, and **you confirm** that the comments after it resolve it (links below);"
