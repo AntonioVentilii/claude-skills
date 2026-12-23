@@ -34,7 +34,7 @@ Things that are not obvious from the files:
 
 ```bash
 python3 -m unittest discover -s merge-queue/tests    # the merge-queue gate logic, no network
-python3 merge-queue/scripts/mq.py --help             # the script's subcommands and flags
+python3 merge-queue/scripts/mq.py --help             # the subcommands; add one before --help for its flags
 pip install -r .github/requirements-checks.txt       # the tools of the quality gate, in a virtual environment
 make check                                           # every check CI runs (needs Node for jscpd)
 ```

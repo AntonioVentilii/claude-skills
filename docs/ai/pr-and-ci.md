@@ -32,7 +32,7 @@ live in the [`Makefile`](../../Makefile), the tool versions in
 ## CI
 
 [`checks.yml`](../../.github/workflows/checks.yml) runs on every pull request into `main` and on every
-push to it:
+push to it.
 
 | Job | `make` targets | What fails it |
 | --- | -------------- | ------------- |
@@ -51,6 +51,6 @@ match. New code gets no entry.
 ## The `main` branch
 
 Pull requests merge into `main` by squash only. The `main` ruleset requires `checks-pass` on a branch
-up to date with `main`, one approving review, a code owner review and every review thread resolved;
+up to date with `main`, a code owner review and every review thread resolved;
 the Copilot code review, code scanning (CodeQL) and code quality run on it too. Antonio merges every
 pull request by hand.
