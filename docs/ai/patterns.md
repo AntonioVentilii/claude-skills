@@ -31,7 +31,7 @@ end are named so nobody copies them.
 
 - **Standard library only**, Python 3 with `from __future__ import annotations`.
 - **The docstring of the entry point is the manual**: subcommands and exit codes, reused as the
-  `--help` text (`main` in [`mq.py`](../../merge-queue/scripts/mq.py)).
+  `--help` text (`_parser` in [`mq.py`](../../merge-queue/scripts/mq.py)).
 - **One concern, one module.** [`mq.py`](../../merge-queue/scripts/mq.py) reads the command line and prints;
   the work is in the modules next to it, listed in [`reusability.md`](./reusability.md).
 - **I/O apart from logic.** `evaluate_pr` in [`gates.py`](../../merge-queue/scripts/gates.py) and
