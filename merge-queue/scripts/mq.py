@@ -75,9 +75,8 @@ def repo_uses_copilot(repo: str, open_prs: list[dict]) -> bool:
             return True
         if any(is_copilot(rr.get("requestedReviewer")) for rr in nodes(pr.get("reviewRequests"))):
             return True
-    owner, name = repo.split("/", 1)
     try:
-        d = github.graphql(HISTORY_QUERY, owner=owner, name=name)
+        d = github.graphql(HISTORY_QUERY, repo)
     except github.GhError:
         return False
     for pr in d["repository"]["pullRequests"]["nodes"]:

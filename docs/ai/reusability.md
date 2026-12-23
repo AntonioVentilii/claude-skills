@@ -16,7 +16,7 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | Module | Name | One line |
 | ------ | ---- | -------- |
 | [`github.py`](../../merge-queue/scripts/github.py) | `gh(args, check=)` | Runs `gh`, raises `GhError` on failure |
-| | `graphql(query, **vars)` | One GraphQL call, typed variables, raises on `errors` |
+| | `graphql(query, repo, **vars)` | One GraphQL call, typed variables, raises on `errors` |
 | | `rest(path)` | One REST GET, returns `(ok, data or message)` |
 | | `current_repo()` | `owner/repo` of the current clone |
 | [`pull_requests.py`](../../merge-queue/scripts/pull_requests.py) | `open_prs(repo)`, `open_pr_bases(repo)` | Every open pull request, few fields |
