@@ -34,14 +34,18 @@ live in the [`Makefile`](../../Makefile), the tool versions in
 [`checks.yml`](../../.github/workflows/checks.yml) runs on every pull request into `main` and on every
 push to it:
 
-| Job | `make` targets | What fails it |
-| --- | -------------- | ------------- |
-| `lint` | `lint`, `format-check` | A ruff rule of [`pyproject.toml`](../../pyproject.toml), or unformatted code |
-| `typecheck` | `typecheck` | An error of mypy in strict mode |
-| `test` | `test` | A failing test, on the oldest and the newest Python checked |
-| `limits` | `limits`, `skills` | A file over its line limit, a dash used as a break (rule 14), a skill without its help page or install line |
-| `duplication` | `duplication` | Copied Python or skill text |
-| `checks-pass` | | Any job above not green |
+One job definition, `gate`, runs the targets of the `Makefile` as a matrix; a new check is a target and
+an entry there:
+
+| `make` targets | What fails them |
+| -------------- | --------------- |
+| `lint`, `format-check` | A ruff rule of [`pyproject.toml`](../../pyproject.toml), or unformatted code |
+| `typecheck` | An error of mypy in strict mode |
+| `test` | A failing test, on the oldest and the newest Python checked |
+| `limits`, `skills` | A file over its line limit, a dash used as a break (rule 14), a skill without its help page or install line |
+| `duplication` | Copied Python or skill text |
+
+`checks-pass` is green only when every one of them is.
 
 **Baselines only shrink.** What broke a check before the gate existed is listed in `pyproject.toml` and
 in [`limits-baseline.json`](../../.github/scripts/limits-baseline.json). When a change improves a file

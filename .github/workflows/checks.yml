@@ -11,81 +11,38 @@ permissions:
   contents: read
 
 jobs:
-  lint:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.14'
-      - run: pip install -r .github/requirements-checks.txt
-      - run: make lint format-check
-
-  typecheck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.14'
-      - run: pip install -r .github/requirements-checks.txt
-      - run: make typecheck
-
-  test:
+  gate:
+    name: ${{ matrix.checks }} (${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
+      # Every failure is worth seeing, not just the first.
+      fail-fast: false
       matrix:
-        # 3.10 is the oldest Python the scripts are checked on; 3.14 the newest.
-        python-version: ['3.10', '3.14']
+        # Targets of the Makefile; one entry is one job.
+        checks: [lint format-check, typecheck, test, limits skills, duplication]
+        python-version: ['3.14']
+        include:
+          # The tests also run on the oldest Python the scripts support.
+          - { checks: test, python-version: '3.10' }
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: ${{ matrix.python-version }}
-      - run: make test
-
-  limits:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          # The target branch is needed to check that the limits baseline only shrinks.
+          # `limits` compares its baseline with the one on the target branch.
           fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
-          python-version: '3.14'
-      - run: make limits skills BASE=origin/${{ github.base_ref || github.ref_name }}
-
-  duplication:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.14'
+          python-version: ${{ matrix.python-version }}
       - run: pip install -r .github/requirements-checks.txt
-      - run: make duplication
+      - run: make ${{ matrix.checks }} BASE=origin/${{ github.base_ref || github.ref_name }}
 
   # The one check main requires: a new job joins `needs` and becomes required without touching the ruleset.
   checks-pass:
-    needs: [lint, typecheck, test, limits, duplication]
+    needs: [gate]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "results: $RESULTS"
-          for result in $RESULTS; do
-            if [ "$result" != "success" ]; then exit 1; fi
-          done
+          RESULT: ${{ needs.gate.result }}
+        run: test "$RESULT" = success
