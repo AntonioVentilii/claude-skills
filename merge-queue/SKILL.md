@@ -196,11 +196,11 @@ In order, for each PR. Any failure → `next: skip` with the reason in `blockers
    merge commit* (`gh pr update-branch N`). GitHub has no repo setting for
    that method (the UI only remembers each user's last pick), so the skill
    uses GitHub's default. *Update with rebase* (`--rebase`) is used only when
-   the repo's config says `"update": "rebase"`.
+   the repo's config or the user asks for it.
    Then CI must pass on the new head before merging: every check green,
    GitHub's aggregate check state not worse, and every check the branch rules
    require actually reported.
-   **With `"update": "rebase"` only: "mergeable" doesn't mean "rebaseable".** GitHub's conflict check is a
+   **With `update: rebase` only: "mergeable" doesn't mean "rebaseable".** GitHub's conflict check is a
    merge. A rebase replays the PR's commits one by one, and it conflicts when
    the PR still carries commits of another PR that was already squash-merged
    (typically a PR that was stacked on it), or when the PR has merge commits.
@@ -332,7 +332,7 @@ Write it in the language the user invoked the skill in. Keep it scannable:
 
 ```markdown
 ## Merge queue: owner/repo → main
-squash · update: merge commit · only @you · Copilot: used · 6 in queue, 2 excluded
+squash · update: merge commit · only @you · Copilot: used · 6 in queue, 3 excluded
 
 | PR | Title | Result | Why / next step |
 |---|---|---|---|
