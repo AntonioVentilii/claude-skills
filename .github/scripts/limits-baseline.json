@@ -1,0 +1,21 @@
+{
+  "lines": {
+    "merge-queue/scripts/mq.py": 1557,
+    "merge-queue/tests/test_mq.py": 1075
+  },
+  "dashes": {
+    "README.md": 5,
+    "merge-queue/SKILL.md": 1,
+    "merge-queue/tests/test_mq.py": 3,
+    "prototype-to-app-port/SKILL.md": 32,
+    "prototype-to-app-port/assets/kickoff-template.md": 7,
+    "prototype-to-app-port/assets/tracker-template.md": 3,
+    "prototype-to-app-port/references/agent-prompt-template.md": 6,
+    "prototype-to-app-port/references/decision-and-tracker.md": 12,
+    "prototype-to-app-port/references/orchestration.md": 10,
+    "prototype-to-app-port/references/project-profile-TEMPLATE.md": 5,
+    "prototype-to-app-port/references/project-profile-control-panel.md": 14,
+    "prototype-to-app-port/references/project-profile-vici.md": 13,
+    "sapiens/SKILL.md": 17
+  }
+}
