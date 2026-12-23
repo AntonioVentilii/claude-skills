@@ -222,8 +222,8 @@ def run_status(prs: list[Json], fmt: str = "json", **answers: Any) -> str:
     printed = io.StringIO()
     with contextlib.ExitStack() as stack:
         for name, answer in replaced.items():
-            how = "side_effect" if isinstance(answer, Exception) else "return_value"
-            stack.enter_context(mock.patch.object(status, name, **{how: answer}))
+            failing = answer if isinstance(answer, Exception) else None
+            stack.enter_context(mock.patch.object(status, name, return_value=answer, side_effect=failing))
         rest = fake_rest(given.rules, given.compare, given.base_commits)
         stack.enter_context(mock.patch.object(github, "rest", side_effect=rest))
         stack.enter_context(contextlib.redirect_stdout(printed))
