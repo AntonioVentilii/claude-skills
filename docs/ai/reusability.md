@@ -16,7 +16,7 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | Module | Name | One line |
 | ------ | ---- | -------- |
 | [`github.py`](../../merge-queue/scripts/github.py) | `gh(args, check=)` | Runs `gh`, raises `GhError` on failure |
-| | `graphql(query, **vars)` | One GraphQL call, typed variables, raises on `errors` |
+| | `graphql(query, repo, **vars)` | One GraphQL call, typed variables, raises on `errors` |
 | | `rest(path)` | One REST GET, returns `(ok, data or message)` |
 | | `current_repo()` | `owner/repo` of the current clone |
 | [`pull_requests.py`](../../merge-queue/scripts/pull_requests.py) | `open_prs(repo)`, `open_pr_bases(repo)` | Every open pull request, few fields |
@@ -34,7 +34,8 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | | `is_release_pr(pr, cfg)`, `rebase_risk(pr)` | Why a pull request is a release one; why a rebase would conflict |
 | [`copilot.py`](../../merge-queue/scripts/copilot.py) | `eval_copilot(pr, ctx)`, `copilot_verdict(body)` | The Copilot gate; green, blue, yellow or none |
 | | `is_copilot(actor)`, `is_addressing_author(actor, cfg)` | Who wrote what |
-| | `commits_after_review`, `after_review_text` | Commits pushed after a Copilot review |
+| | `commits_after_review`, `own_commits`, `after_review_text`, `unseen_by_copilot` | Commits pushed after a Copilot review, and how they are told |
+| | `BLOCKING` | The statuses of the gate that keep a pull request out of the run |
 | | `repo_uses_copilot(repo, prs)` | Whether Copilot reviews in this repository |
 | [`approvals.py`](../../merge-queue/scripts/approvals.py) | `eval_approvals(pr, rules)` | The approvals gate |
 | [`checks.py`](../../merge-queue/scripts/checks.py) | `checks_summary(pr, required)`, `CHECK_OK` | Failing, pending and passed checks of the head |

@@ -10,7 +10,7 @@ REPO = {"nameWithOwner": "o/r", "isPrivate": False}
 PAGES = {None: ([1, 2], "c1"), "c1": ([3], "c2"), "c2": ([4], None)}
 
 
-def fake_graphql(query: str, **variables: Any) -> dict[str, Any]:
+def fake_graphql(query: str, repo: str, **variables: Any) -> dict[str, Any]:
     if query == pull_requests.ONE_PR_QUERY:
         number = variables["number"]
         found = {"number": number} if number in (1, 2, 3, 4) else None

@@ -84,7 +84,7 @@ def load_config(repo: str, path: str = CONFIG_PATH) -> dict[str, Any]:
             entries = json.load(f).get("repos") or {}
     except FileNotFoundError:
         entries = {}
-    cfg = dict(DEFAULTS)
+    cfg = DEFAULTS
     for key in ("*", f"{repo.split('/')[0]}/*", repo):
         cfg = deep_merge(cfg, entries.get(key) or {})
     return cfg
