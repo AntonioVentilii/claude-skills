@@ -35,8 +35,9 @@ end are named so nobody copies them.
 - **One concern, one module.** [`mq.py`](../../merge-queue/scripts/mq.py) holds the commands; what they need
   is in the modules next to it, listed in [`reusability.md`](./reusability.md).
 - **I/O apart from logic.** `evaluate_pr` in [`gates.py`](../../merge-queue/scripts/gates.py) and
-  everything it calls are pure functions of data already fetched. Everything is read before, so a gate
-  is tested without a network.
+  everything it calls are functions of data already fetched, so a gate is tested without a network. The
+  one thing done on demand is redoing a merge with git, through the `merge_checker` in `ctx`, which a
+  test replaces.
 - **One gate, one function that explains itself.** A gate returns what it found and a `detail` a
   person can read (`eval_copilot`, `eval_approvals`); only `gates.py` turns that into a blocker.
 - **Every GitHub call goes through [`github.py`](../../merge-queue/scripts/github.py)**, written
