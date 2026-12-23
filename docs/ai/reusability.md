@@ -16,14 +16,14 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | Module | Name | One line |
 | ------ | ---- | -------- |
 | [`github.py`](../../merge-queue/scripts/github.py) | `gh(args, check=)` | Runs `gh`, raises `GhError` on failure |
-| | `graphql(query, **vars)` | One GraphQL call, typed variables, raises on `errors` |
+| | `graphql(query, repo, **vars)` | One GraphQL call, typed variables, raises on `errors` |
 | | `rest(path)` | One REST GET, returns `(ok, data or message)` |
 | | `current_repo()` | `owner/repo` of the current clone |
-| [`pull_requests.py`](../../merge-queue/scripts/pull_requests.py) | `open_prs(repo)`, `open_pr_bases(repo)` | Every open pull request, few fields |
+| [`pull_requests.py`](../../merge-queue/scripts/pull_requests.py) | `open_prs(repo)` | Every open pull request, few fields |
 | | `fetch_repo(repo, numbers)`, `fetch_one(repo, n)` | Pull requests with every field the gates read (`PR_FIELDS`) |
 | [`commits.py`](../../merge-queue/scripts/commits.py) | `base_membership`, `in_history`, `behind_by` | Where a commit sits against the base |
 | | `merge_check(sha, parents, cwd)`, `make_merge_checker(repo)` | Redo a merge locally to tell a clean one from one edited by hand |
-| [`settings.py`](../../merge-queue/scripts/settings.py) | `DEFAULTS` | Built-in settings: author, copilot, update, method, hold labels, release patterns, bots, timeouts |
+| [`settings.py`](../../merge-queue/scripts/settings.py) | `DEFAULTS`, `CHOICES` | Built-in settings, and the values of those with a fixed list |
 | | `load_config(repo, path)`, `deep_merge(a, b)`, `apply_cli_overrides(cfg, args)` | Settings for one repository, layered |
 | [`arguments.py`](../../merge-queue/scripts/arguments.py) | `parse_heads`, `parse_confirmed`, `UsageError` | The `N=value` pairs of the command line |
 | [`briefing.py`](../../merge-queue/scripts/briefing.py) | `brief_lines(out)` | The briefing as lines, one function per section |
@@ -40,7 +40,8 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | | `is_release_pr(pr, cfg)`, `rebase_risk(pr)` | Why a pull request is a release one; why a rebase would conflict |
 | [`copilot.py`](../../merge-queue/scripts/copilot.py) | `eval_copilot(pr, ctx)`, `copilot_verdict(body)` | The Copilot gate; green, blue, yellow or none |
 | | `is_copilot(actor)`, `is_addressing_author(actor, cfg)` | Who wrote what |
-| | `commits_after_review`, `after_review_text` | Commits pushed after a Copilot review |
+| | `commits_after_review`, `own_commits`, `after_review_text`, `unseen_by_copilot` | Commits pushed after a Copilot review, and how they are told |
+| | `BLOCKING` | The statuses of the gate that keep a pull request out of the run |
 | | `repo_uses_copilot(repo, prs)` | Whether Copilot reviews in this repository |
 | [`approvals.py`](../../merge-queue/scripts/approvals.py) | `eval_approvals(pr, rules)` | The approvals gate |
 | [`checks.py`](../../merge-queue/scripts/checks.py) | `checks_summary(pr, required)`, `CHECK_OK` | Failing, pending and passed checks of the head |
@@ -63,7 +64,7 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | `commit(oid, *parents)`, `pr_commits(*items)`, `carried(*prs)` | The commits of a pull request |
 | `merge_commit(base)`, `plain_commit(message)`, `MAIN_MERGED_IN` | Commits as the REST compare lists them |
 | `ctx(cfg, **changes)` | The context `evaluate_pr` takes |
-| `run_status(prs, fmt, **answers)`, `status_json(...)`, `by_number(out)` | A whole `status` run; `Answers` lists what can be replaced |
+| `run_status(prs, fmt, **answers)`, `status_json(...)`, `by_number(out)`, `row(text, n)` | A whole `status` run; `Answers` lists what can be replaced |
 | `run_main(*argv)` | Exit code and output of the script |
 | `CP`, `ME`, `BOB`, `CODECOV`, `CLAUDE` | Actors |
 
