@@ -1026,7 +1026,7 @@ class SecondCopilotReview(unittest.TestCase):
         def fake_sleep(_):
             now["t"] += 100 if now["t"] < 1100 else 10
 
-        a = argparse.Namespace(repo="o/r", pr=[1], not_sha=None, timeout_sec=1000, settle_sec=90, interval=0)
+        a = argparse.Namespace(repo="o/r", pr=1, not_sha=None, timeout_sec=1000, settle_sec=90, interval=0)
         buf = io.StringIO()
         with mock.patch.object(waiting, "fetch_one", side_effect=fake_fetch), \
                 mock.patch.object(waiting, "fetch_rules", return_value={"required_checks": []}), \

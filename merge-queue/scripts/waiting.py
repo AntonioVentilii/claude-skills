@@ -42,7 +42,7 @@ class _Head:
 
 
 def wait_checks(a: argparse.Namespace) -> tuple[dict[str, Any], int]:
-    repo, number = a.repo or github.current_repo(), a.pr[0]
+    repo, number = a.repo or github.current_repo(), a.pr
     base = fetch_one(repo, number).get("baseRefName") or "main"
     required = fetch_rules(repo, base)["required_checks"]
     head = _Head()
@@ -77,7 +77,7 @@ def wait_checks(a: argparse.Namespace) -> tuple[dict[str, Any], int]:
 
 
 def wait_merged(a: argparse.Namespace) -> tuple[dict[str, Any], int]:
-    repo, number = a.repo or github.current_repo(), a.pr[0]
+    repo, number = a.repo or github.current_repo(), a.pr
 
     def look() -> Report:
         pr = fetch_one(repo, number)
