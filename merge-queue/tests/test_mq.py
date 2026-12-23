@@ -7,6 +7,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+import briefing  # noqa: E402
 import mq  # noqa: E402
 
 CP = {"login": "copilot-pull-request-reviewer", "__typename": "Bot"}
@@ -235,8 +236,6 @@ if __name__ == "__main__":
 
 class Brief(unittest.TestCase):
     def test_renders(self):
-        import contextlib
-        import io
         p = pr(reviews=conn({**review(BLUE), "url": "https://x/r1"}),
                comments=conn({"url": "https://x/c1", "author": ME, "createdAt": "2026-11-01T11:00:00Z"}))
         res = mq.evaluate_pr(p, ctx())
@@ -244,10 +243,7 @@ class Brief(unittest.TestCase):
                "merge_method_note": "squash (preferred)", "copilot_mode": "auto", "repo_uses_copilot": True,
                "config": {"author": "me", "update": "rebase"}, "rules": {"required_approvals": 1},
                "notes": [], "queue": [res], "excluded": [{"number": 2, "title": "chore: release 1.0.0", "reason": "release PR"}]}
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            mq.print_brief(out)
-        text = buf.getvalue()
+        text = "\n".join(briefing.brief_lines(out))
         for needle in ("only PRs opened by you (@antonio)", "default branch `main`", "https://x/r1", "https://x/c1",
                        "ASK YOU first", "1 approval(s)", "never requested", "not in queue"):
             self.assertIn(needle, text)
@@ -498,12 +494,12 @@ class ThirdRun(unittest.TestCase):
 
     def test_later_prs_say_after_the_ones_above_even_when_behind(self):
         r = mq.evaluate_pr(pr(number=103, reviews=conn(review(GREEN))), ctx(behind={103: 2}))
-        self.assertIn("after the PRs above land", mq.plan_text(r, "main", later=True))
-        self.assertNotIn("after the PRs above land", mq.plan_text(r, "main", later=False))
+        self.assertIn("after the PRs above land", briefing.plan_text(r, "main", later=True))
+        self.assertNotIn("after the PRs above land", briefing.plan_text(r, "main", later=False))
 
     def test_behind_count_is_labelled_as_a_snapshot(self):
         r = mq.evaluate_pr(pr(reviews=conn(review(GREEN))), ctx(behind={1: 1}))
-        self.assertIn("behind by 1 right now", mq.why_text(r))
+        self.assertIn("behind by 1 right now", briefing.why_text(r))
 
     def test_commits_after_copilot_review(self):
         rv = {**review(YELLOW), "commit": {"oid": "c1"}}
@@ -644,7 +640,7 @@ class FifthRun(unittest.TestCase):
     def test_skipped_row_says_it_once(self):
         r = mq.evaluate_pr(pr(number=652), ctx())  # no Copilot review, none requested
         self.assertEqual(r["next"], "skip")
-        self.assertEqual(mq.why_text(r).count("none requested"), 1)
+        self.assertEqual(briefing.why_text(r).count("none requested"), 1)
 
     def test_branch_only_rules_are_not_listed(self):
         import json
@@ -670,10 +666,10 @@ class FifthRun(unittest.TestCase):
     def test_confirm_plan_skips_update_when_up_to_date(self):
         r = mq.evaluate_pr(self.blue_with_late_commit(), ctx(behind={655: 0}))
         self.assertEqual(r["next"], "confirm")
-        self.assertEqual(mq.plan_text(r, "main", later=False), "ASK YOU first (Copilot), then merge")
-        self.assertIn("update with main", mq.plan_text(r, "main", later=True))
+        self.assertEqual(briefing.plan_text(r, "main", later=False), "ASK YOU first (Copilot), then merge")
+        self.assertIn("update with main", briefing.plan_text(r, "main", later=True))
         r = mq.evaluate_pr(self.blue_with_late_commit(), ctx(behind={655: 2}))
-        self.assertIn("update with main", mq.plan_text(r, "main", later=False))
+        self.assertIn("update with main", briefing.plan_text(r, "main", later=False))
 
 
 class SixthRun(unittest.TestCase):
@@ -899,7 +895,7 @@ class NinthRun(unittest.TestCase):
         c["cfg"]["_merge_checker"] = lambda s, p: "resolved"
         r = mq.evaluate_pr(pr(number=665, reviews=conn(rv), prCommits=commits), c)
         self.assertIn("conflicts resolved by hand since the Copilot review", " ".join(r["warnings"]))
-        self.assertEqual(mq.why_text(r).count("resolved by hand"), 1)  # said once in the table
+        self.assertEqual(briefing.why_text(r).count("resolved by hand"), 1)  # said once in the table
 
     def test_skipped_prs_still_report_behind(self):
         import json
@@ -924,7 +920,7 @@ class TenthRun(unittest.TestCase):
     def test_commits_since_review_are_a_warning_said_once(self):
         r = mq.evaluate_pr(self.reviewed_then_fixed(), ctx(behind={598: 0}))
         self.assertIn("1 new commit(s) since the Copilot review", " ".join(r["warnings"]))
-        self.assertEqual(mq.why_text(r).count("since the Copilot review"), 1)
+        self.assertEqual(briefing.why_text(r).count("since the Copilot review"), 1)
 
     def test_missing_copilot_despite_the_rule(self):
         c = ctx(rules={"required_approvals": 0, "copilot_review": {"review_on_push": False, "review_drafts": False}})

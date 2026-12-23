@@ -4,7 +4,7 @@
 
 - **`merge-queue/scripts/mq.py`**: [`merge-queue/tests/test_mq.py`](../../merge-queue/tests/test_mq.py),
   with the standard `unittest`. The tests call the pure functions (`evaluate_pr`, `eval_copilot`,
-  `classify_head_change`, `print_brief` and the rest) on pull requests built by the builders in
+  `classify_head_change`, `brief_lines` and the rest) on pull requests built by the builders in
   [`reusability.md`](./reusability.md#merge-queue-teststest_mqpy). No test calls `gh` or GitHub; the
   few that need git build a throwaway repository with `git_repo_with_merges()`.
 - **The shape of every skill**: [`check_skills.py`](../../.github/scripts/check_skills.py) (`make skills`).

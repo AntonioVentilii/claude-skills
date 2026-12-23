@@ -23,7 +23,6 @@ Settings and constants:
 | `CHECK_OK`, `CHECK_FAIL` | Check conclusions counted as passed or failed |
 | `IRRELEVANT_RULES` | Ruleset rules that do not affect merging |
 | `MERGE_OF_BASE` | Commit message of a merge of the base into a branch |
-| `COLOR` | Copilot verdict to its emoji |
 | `PR_FIELDS`, `REPO_QUERY`, `ONE_PR_QUERY`, `OPEN_BASES_QUERY`, `HISTORY_QUERY` | The GraphQL queries |
 
 GitHub and git (I/O):
@@ -57,9 +56,17 @@ Pure logic (unit-tested):
 | `choose_method(meta, rules, preferred)` | The merge method the repository allows |
 | `diff_heads(before, now)` | Heads moved, pull requests opened or closed |
 | `parse_heads`, `parse_confirmed`, `apply_cli_overrides` | Command-line arguments |
-| `why_text`, `update_phrase`, `plan_text`, `print_table`, `print_brief` | Text for the user |
 
 Errors: `GhError`, `UsageError`.
+
+Text for people, in modules of their own. They turn the status JSON into lines and print nothing:
+
+| Module | Name | One line |
+| ------ | ---- | -------- |
+| [`briefing.py`](../../merge-queue/scripts/briefing.py) | `brief_lines(out)` | The briefing, one function per section |
+| | `why_text`, `plan_text`, `update_phrase` | The cells of the plan table |
+| | `ACTIONABLE`, `COLOR` | The `next` values that can still merge; Copilot verdict to its emoji |
+| [`table.py`](../../merge-queue/scripts/table.py) | `table_lines(out)` | The plain table of `--format table` |
 
 ## merge-queue: [`tests/test_mq.py`](../../merge-queue/tests/test_mq.py)
 
