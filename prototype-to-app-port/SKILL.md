@@ -67,7 +67,7 @@ rest of the playbook is shaped the way it is.
   polish-later.
 - **The prototype is the point of truth.** When your instinct says "ours is
   cleaner/better/different," that is *exactly* the moment to stop and **ask the
-  user, with a recommendation**, never to quietly decide. Divergences are the
+  user, with a recommendation**; never to quietly decide. Divergences are the
   user's call, not yours.
 - **Prototype CODE beats prototype DOCS on conflict.** Changelogs and handover
   notes drift; the running source doesn't. Verify every claim against the actual

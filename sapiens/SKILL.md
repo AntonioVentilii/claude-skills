@@ -95,7 +95,7 @@ the *why* and the caveat.
 > in `useMemo` (or the callback in `useCallback`).
 >
 > Caveat: only worth it if the child is memoized (`React.memo`) or the value
-> feeds a dependency array, otherwise memoization costs more than it saves.
+> feeds a dependency array; otherwise memoization costs more than it saves.
 
 **"Should I use a UUID or auto-increment ID for the primary key?"**
 

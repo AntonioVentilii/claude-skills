@@ -19,8 +19,8 @@ matching `references/project-profile-<repo>.md` first, and follow them.
 2. The worked prior-port tracker/plan (if any): `<path>`.
 3. App canonical docs: `<AGENTS.md / docs / rules>`.
 
-**Mission:** replicate the prototype 1:1 in styles, layout, spacing, copy,
-ANIMATIONS, flows, states, icons, images. The prototype is the point of truth;
+**Mission:** replicate the prototype 1:1 (styles, layout, spacing, copy,
+ANIMATIONS, flows, states, icons, images). The prototype is the point of truth;
 its CODE wins over its docs. Where "ours seems better/different" → ASK with a
 recommendation, never decide alone. Honor every HARD guardrail in the profile.
 
