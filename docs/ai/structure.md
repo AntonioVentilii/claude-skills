@@ -27,7 +27,7 @@ Today's skills:
 
 | Skill | Files beyond `SKILL.md` and `references/help.md` |
 | ----- | ------------------------------------------------ |
-| [`merge-queue/`](../../merge-queue/) | `scripts/` (`mq.py` and the modules it imports: `briefing.py`, `table.py`), `tests/`, `config/repos.json`, `references/mcp-fallback.md` |
+| [`merge-queue/`](../../merge-queue/) | `scripts/` (`mq.py` and the modules it imports), `tests/`, `config/repos.json`, `references/mcp-fallback.md` |
 | [`prototype-to-app-port/`](../../prototype-to-app-port/) | `references/` (orchestration, decisions and tracker, agent prompt, project profiles), `assets/` (tracker and kickoff templates) |
 | [`sapiens/`](../../sapiens/) | none |
 
@@ -53,5 +53,6 @@ Today's skills:
   exist on an installed machine. The user's working repository is not one of those files: a skill
   reads it as its task needs (`prototype-to-app-port` reads the target app and the prototype).
 - Inside a skill, `SKILL.md` points to its references, assets and scripts by their path in the folder.
-- Tests import the script they test; scripts import only the standard library.
+- Tests import the module they test. Scripts import only the standard library and the modules next to
+  them; `mq.py` is the entry point, and no module imports it.
 - Nothing in a skill reads `docs/ai/`, `AGENTS.md` or the root `README.md`.

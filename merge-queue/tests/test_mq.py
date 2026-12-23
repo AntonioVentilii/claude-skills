@@ -5,10 +5,14 @@ Run: python3 -m unittest discover -s merge-queue/tests
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 import briefing  # noqa: E402
+import commits  # noqa: E402
+import github  # noqa: E402
 import mq  # noqa: E402
+from settings import DEFAULTS  # noqa: E402
 
 CP = {"login": "copilot-pull-request-reviewer", "__typename": "Bot"}
 ME = {"login": "antonio", "__typename": "User"}
@@ -46,7 +50,7 @@ def thread(resolved, rid="R1", replies=()):
 
 
 def ctx(**kw):
-    c = {"cfg": dict(mq.DEFAULTS), "viewer": "antonio", "base": "main",
+    c = {"cfg": dict(DEFAULTS), "viewer": "antonio", "base": "main",
          "rules": {"required_approvals": 0, "thread_resolution": False}, "repo_uses_copilot": True,
          "explicit": False, "behind": {1: 0}}
     c.update(kw)
@@ -69,7 +73,7 @@ class Verdict(unittest.TestCase):
 
 class CopilotGate(unittest.TestCase):
     def ev(self, p, mode="auto", uses=True, confirmed=False):
-        return mq.eval_copilot(p, mode, uses, mq.DEFAULTS, confirmed=confirmed)
+        return mq.eval_copilot(p, mode, uses, DEFAULTS, confirmed=confirmed)
 
     def test_green_clean(self):
         self.assertEqual(self.ev(pr(reviews=conn(review(GREEN))))["status"], "ok")
@@ -158,7 +162,7 @@ class Evaluate(unittest.TestCase):
 
     def test_release_heuristics_do_not_overmatch(self):
         for t in ("feat: release notes page", "fix: releases list sorting", "docs: how we release"):
-            self.assertIsNone(mq.is_release_pr(pr(title=t), mq.DEFAULTS), t)
+            self.assertIsNone(mq.is_release_pr(pr(title=t), DEFAULTS), t)
 
     def test_approval_required(self):
         r = mq.evaluate_pr(pr(reviews=conn(review(GREEN)), reviewDecision="REVIEW_REQUIRED"),
@@ -292,7 +296,6 @@ class FieldTest(unittest.TestCase):
         import argparse
         import contextlib
         import io
-        from unittest import mock
         meta = {"nameWithOwner": "o/r", "isPrivate": True, "viewerPermission": "ADMIN",
                 "defaultBranchRef": {"name": "main"}, "autoMergeAllowed": True,
                 "squashMergeAllowed": True, "mergeCommitAllowed": True, "rebaseMergeAllowed": True}
@@ -314,7 +317,7 @@ class FieldTest(unittest.TestCase):
             if "/compare/" in path and compare is not None:
                 return True, compare
             return False, "404"
-        cfg = dict(mq.DEFAULTS)
+        cfg = dict(DEFAULTS)
         cfg.update(cfg_extra or {})
         a = argparse.Namespace(repo="o/r", pr=pr_args, author=None, copilot=None, update=None, method=None,
                                confirmed=None, format=fmt, approved_heads=approved_heads)
@@ -323,7 +326,7 @@ class FieldTest(unittest.TestCase):
         with mock.patch.object(mq, "fetch_repo", return_value=(meta, prs, "antonio")), \
                 mock.patch.object(mq, "open_pr_bases", return_value=bases), \
                 mock.patch.object(mq, "make_merge_checker", return_value=merge_checker), \
-                mock.patch.object(mq, "rest", side_effect=fake_rest), \
+                mock.patch.object(github, "rest", side_effect=fake_rest), \
                 mock.patch.object(mq, "repo_uses_copilot", return_value=True), \
                 mock.patch.object(mq, "behind_by", return_value=0), \
                 mock.patch.object(mq, "load_config", return_value=cfg), \
@@ -455,7 +458,7 @@ class UpdateBranchDefault(unittest.TestCase):
     run_status = FieldTest.run_status
 
     def test_default_is_merge_commit(self):
-        self.assertEqual(mq.DEFAULTS["update"], "merge")
+        self.assertEqual(DEFAULTS["update"], "merge")
         r = mq.evaluate_pr(pr(reviews=conn(review(GREEN))), ctx(behind={1: 2}))
         self.assertEqual((r["next"], r["update_method"]), ("update", "merge"))
 
@@ -509,12 +512,12 @@ class ThirdRun(unittest.TestCase):
             {"commit": {"oid": "c3", "parents": {"totalCount": 2}}},
             {"commit": {"oid": "c4", "parents": {"totalCount": 1}}}]}
         p = pr(reviews=conn(rv), reviewThreads=conn(thread(True)), prCommits=commits)
-        cp = mq.eval_copilot(p, "auto", True, mq.DEFAULTS)
+        cp = mq.eval_copilot(p, "auto", True, DEFAULTS)
         self.assertEqual(cp["status"], "ok")
         self.assertEqual(cp["after_review"], {"commits": 3, "merges": 1})
         self.assertIn("2 new commit(s) + 1 merge(s) of the base since the Copilot review", cp["detail"])
         gone = pr(reviews=conn({**rv, "commit": {"oid": "zz"}}), reviewThreads=conn(thread(True)), prCommits=commits)
-        self.assertIn("history rewritten", mq.eval_copilot(gone, "auto", True, mq.DEFAULTS)["detail"])
+        self.assertIn("history rewritten", mq.eval_copilot(gone, "auto", True, DEFAULTS)["detail"])
 
     def test_classify_head_change(self):
         self.assertEqual(mq.classify_head_change({"status": "ahead", "commits": [merge_commit()]}, "main"),
@@ -631,7 +634,7 @@ class FifthRun(unittest.TestCase):
                   comments=conn({"url": "https://x/c", "author": ME, "createdAt": "2026-11-01T11:00:00Z"}))
 
     def test_confirm_shows_commits_copilot_never_saw(self):
-        cp = mq.eval_copilot(self.blue_with_late_commit(), "auto", True, mq.DEFAULTS)
+        cp = mq.eval_copilot(self.blue_with_late_commit(), "auto", True, DEFAULTS)
         self.assertEqual(cp["status"], "confirm")
         self.assertIn("1 new commit(s) + 2 merge(s) of the base since the Copilot review", cp["detail"])
         text = self.run_status([self.blue_with_late_commit()], fmt="brief")
@@ -736,7 +739,6 @@ class SeventhRun(unittest.TestCase):
         self.assertNotEqual(r["next"], "skip")
 
     def test_base_membership_uses_one_compare(self):
-        from unittest import mock
         calls = []
 
         def fake_rest(path):
@@ -744,8 +746,8 @@ class SeventhRun(unittest.TestCase):
             if path.endswith("/compare/abc1234...main"):
                 return True, {"commits": [{"sha": "m1"}, {"sha": "m2"}]}
             return True, {"status": "behind"}  # in_history: not in main
-        with mock.patch.object(mq, "rest", side_effect=fake_rest):
-            in_base = mq.base_membership("o/r", "main", "abc1234")
+        with mock.patch.object(github, "rest", side_effect=fake_rest):
+            in_base = commits.base_membership("o/r", "main", "abc1234")
             self.assertTrue(in_base("m1") and in_base("m2"))
             self.assertFalse(in_base("own"))
             self.assertFalse(in_base("own"))  # cached
@@ -817,8 +819,8 @@ class EighthRun(unittest.TestCase):
     def test_merge_check_on_a_real_repo(self):
         d, m = git_repo_with_merges()
         for kind, (sha, parents) in m.items():
-            self.assertEqual(mq.merge_check(sha, parents, cwd=d), kind, kind)
-        self.assertIsNone(mq.merge_check("0" * 40, ["1" * 40, "2" * 40], cwd=d))  # unknown objects
+            self.assertEqual(commits.merge_check(sha, parents, cwd=d), kind, kind)
+        self.assertIsNone(commits.merge_check("0" * 40, ["1" * 40, "2" * 40], cwd=d))  # unknown objects
 
     def test_hand_resolved_merge_mid_run_is_new_code(self):
         cmp_ = {"status": "ahead", "commits": [{"sha": "r1", "parents": [{"sha": "f"}, {"sha": "m"}],
@@ -855,7 +857,7 @@ class EighthRun(unittest.TestCase):
 
     def test_retargeted_pr_explains_missing_copilot(self):
         moved = conn({"createdAt": "2026-11-20T10:00:00Z", "previousRefName": "av/base", "currentRefName": "main"})
-        cp = mq.eval_copilot(pr(timelineItems=moved), "auto", True, mq.DEFAULTS)
+        cp = mq.eval_copilot(pr(timelineItems=moved), "auto", True, DEFAULTS)
         self.assertEqual(cp["status"], "missing")
         self.assertIn("opened against `av/base` and moved to `main`", cp["detail"])
 
@@ -950,7 +952,6 @@ class TenthRun(unittest.TestCase):
 
     def test_changes_command(self):
         import contextlib, io, json
-        from unittest import mock
         buf = io.StringIO()
         with mock.patch.object(mq, "open_prs", return_value=[{"number": 599, "headRefOid": "f3e972c"}]), \
                 contextlib.redirect_stdout(buf):
@@ -977,10 +978,10 @@ class SecondCopilotReview(unittest.TestCase):
         old = review(BLUE, at="2026-11-01T10:00:00Z", rid="R1")
         new = review(BLUE, at="2026-11-02T10:00:00Z", rid="R2")
         # confirmed R1, but R2 is now the latest: ask again
-        cp = mq.eval_copilot(self.blue_pr([old, new]), "auto", True, mq.DEFAULTS, confirmed="R1")
+        cp = mq.eval_copilot(self.blue_pr([old, new]), "auto", True, DEFAULTS, confirmed="R1")
         self.assertEqual(cp["status"], "confirm")
         self.assertIn("newer Copilot review arrived", cp["detail"])
-        self.assertEqual(mq.eval_copilot(self.blue_pr([old, new]), "auto", True, mq.DEFAULTS, confirmed="R2")["status"], "ok")
+        self.assertEqual(mq.eval_copilot(self.blue_pr([old, new]), "auto", True, DEFAULTS, confirmed="R2")["status"], "ok")
 
     def test_confirmed_needs_review_ids(self):
         self.assertEqual(mq.parse_confirmed(["656=PRR_abc 14=PRR_def"]), {656: "PRR_abc", 14: "PRR_def"})
@@ -1016,7 +1017,6 @@ class SecondCopilotReview(unittest.TestCase):
         first poll. The old code reused H1's timer (100s > 30s settle) and took
         H2 at once; H2 must first settle on its own."""
         import argparse, contextlib, io, json
-        from unittest import mock
         now = {"t": 1000}  # not 0: a timer at t=0 is falsy and would hide the bug
         polls = []
 
@@ -1061,11 +1061,10 @@ class SecondCopilotReview(unittest.TestCase):
         self.assertIn("no merge method", " ".join(out["notes"]))
 
     def test_copilot_history_truncated_fails_closed(self):
-        from unittest import mock
         hist = {"repository": {"pullRequests": {"nodes": [
             {"reviews": {"totalCount": 150, "nodes": [{"author": {"login": "bob"}}]}}]}}}
-        with mock.patch.object(mq, "graphql", return_value=hist):
+        with mock.patch.object(github, "graphql", return_value=hist):
             self.assertTrue(mq.repo_uses_copilot("o/r", []))
         hist["repository"]["pullRequests"]["nodes"][0]["reviews"]["totalCount"] = 1
-        with mock.patch.object(mq, "graphql", return_value=hist):
+        with mock.patch.object(github, "graphql", return_value=hist):
             self.assertFalse(mq.repo_uses_copilot("o/r", []))

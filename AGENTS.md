@@ -25,7 +25,7 @@ Things that are not obvious from the files:
   ([`structure.md`](./docs/ai/structure.md)).
 - **The clone is the live copy.** The symlinks point at a working clone, so a file edited in that
   clone changes the live skill at once. Work on a branch in a worktree or another clone.
-- **`merge-queue` acts on real pull requests.** `scripts/mq.py` reads GitHub through the `gh` CLI,
+- **`merge-queue` acts on real pull requests.** Its scripts read GitHub through the `gh` CLI,
   and the skill updates and merges pull requests with the user's own credentials. Its unit tests use
   no network; never run the skill against a repository to try a change.
 - **The repository is public**, and so is everything in a pull request, an issue or a comment.
@@ -47,7 +47,8 @@ gate has tools to install ([`pr-and-ci.md`](./docs/ai/pr-and-ci.md)).
 | Path | What it holds |
 | ---- | ------------- |
 | [`merge-queue/`](./merge-queue/) | Merge queue for repositories without GitHub's: briefing, gates, update, CI wait, merge |
-| [`merge-queue/scripts/mq.py`](./merge-queue/scripts/mq.py) | The gate logic and the `gh` calls behind it (stdlib only) |
+| [`merge-queue/scripts/mq.py`](./merge-queue/scripts/mq.py) | The command the skill runs, and the gate logic (stdlib only) |
+| [`merge-queue/scripts/`](./merge-queue/scripts/) | The modules `mq.py` imports: GitHub, pull requests, commits, settings, arguments |
 | [`merge-queue/tests/test_mq.py`](./merge-queue/tests/test_mq.py) | Unit tests of `mq.py` (`unittest`) |
 | [`merge-queue/config/repos.json`](./merge-queue/config/repos.json) | Per-repository defaults of the skill |
 | [`prototype-to-app-port/`](./prototype-to-app-port/) | Methodology to port a design prototype into an app, with per-project profiles |
