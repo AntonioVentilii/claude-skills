@@ -245,7 +245,7 @@ class Brief(unittest.TestCase):
         res = mq.evaluate_pr(p, ctx())
         out = {"repo": "o/r", "viewer": "antonio", "base": "main", "auto_merge_allowed": False,
                "merge_method_note": "squash (preferred)", "copilot_mode": "auto", "repo_uses_copilot": True,
-               "config": {"author": "me", "update": "rebase"}, "rules": {"required_approvals": 1},
+               "config": {"author": "me", "update": "rebase", "rebase_fallback": "merge"}, "rules": {"required_approvals": 1},
                "notes": [], "queue": [res], "excluded": [{"number": 2, "title": "chore: release 1.0.0", "reason": "release PR"}]}
         text = "\n".join(briefing.brief_lines(out))
         for needle in ("only PRs opened by you (@antonio)", "default branch `main`", "https://x/r1", "https://x/c1",
