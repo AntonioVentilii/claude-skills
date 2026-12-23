@@ -28,9 +28,13 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | [`arguments.py`](../../merge-queue/scripts/arguments.py) | `parse_heads`, `parse_confirmed`, `UsageError` | The `N=value` pairs of the command line |
 | [`briefing.py`](../../merge-queue/scripts/briefing.py) | `brief_lines(out)` | The briefing as lines, one function per section |
 | | `why_text`, `plan_text`, `update_phrase` | The cells of the plan table |
-| | `ACTIONABLE`, `COLOR` | The `next` values that can still merge; Copilot verdict to its emoji |
+| | `COLOR` | Copilot verdict to its emoji |
 | [`table.py`](../../merge-queue/scripts/table.py) | `table_lines(out)` | The plain table of `--format table`, as lines |
+| [`status.py`](../../merge-queue/scripts/status.py) | `read_status(args)` | Everything `status` prints, as one JSON-ready dictionary |
+| [`relations.py`](../../merge-queue/scripts/relations.py) | `note_dependents`, `note_overlaps` | Stacked pull requests; pull requests touching the same files |
+| [`waiting.py`](../../merge-queue/scripts/waiting.py) | `wait_checks(args)`, `wait_merged(args)` | Poll until CI is settled, or the merge landed; a report and an exit code |
 | [`gates.py`](../../merge-queue/scripts/gates.py) | `evaluate_pr(pr, ctx)` | Every gate for one pull request, in order, and its `next` |
+| | `ACTIONABLE` | The `next` values of a pull request that can still merge |
 | | `is_release_pr(pr, cfg)`, `rebase_risk(pr)` | Why a pull request is a release one; why a rebase would conflict |
 | [`copilot.py`](../../merge-queue/scripts/copilot.py) | `eval_copilot(pr, cfg, ...)`, `copilot_verdict(body)` | The Copilot gate; green, blue, yellow or none |
 | | `is_copilot(actor)`, `is_addressing_author(actor, cfg)` | Who wrote what |

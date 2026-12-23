@@ -32,8 +32,8 @@ end are named so nobody copies them.
 - **Standard library only**, Python 3 with `from __future__ import annotations`.
 - **The docstring of the entry point is the manual**: subcommands and exit codes, reused as the
   `--help` text (`main` in [`mq.py`](../../merge-queue/scripts/mq.py)).
-- **One concern, one module.** [`mq.py`](../../merge-queue/scripts/mq.py) holds the commands; what they need
-  is in the modules next to it, listed in [`reusability.md`](./reusability.md).
+- **One concern, one module.** [`mq.py`](../../merge-queue/scripts/mq.py) reads the command line and prints;
+  the work is in the modules next to it, listed in [`reusability.md`](./reusability.md).
 - **I/O apart from logic.** The gates are pure functions of the fetched data
   ([`gates.py`](../../merge-queue/scripts/gates.py) and what it imports); the reads are in
   `pull_requests.py`, `commits.py` and `rules.py`.
@@ -56,8 +56,6 @@ end are named so nobody copies them.
 
 ## Anti-patterns (do not copy)
 
-- **Long function.** `cmd_status` in [`mq.py`](../../merge-queue/scripts/mq.py) is over 140 lines: new code goes in
-  small functions.
 - **The same settings described twice.** The `_doc` string in
   [`config/repos.json`](../../merge-queue/config/repos.json) restates the keys and values that
   `DEFAULTS` in `settings.py` already documents (rule 5).

@@ -8,9 +8,9 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
-from context import approvals, briefing, checks, commits, copilot, gates, github, heads, rules  # noqa: E402
+from context import approvals, arguments, briefing, checks, commits, copilot, gates, github, heads, rules, status, waiting  # noqa: E402
 import mq  # noqa: E402
-from settings import DEFAULTS  # noqa: E402
+from settings import DEFAULTS, load_config  # noqa: E402
 
 CP = {"login": "copilot-pull-request-reviewer", "__typename": "Bot"}
 ME = {"login": "antonio", "__typename": "User"}
@@ -227,7 +227,7 @@ class Config(unittest.TestCase):
         import tempfile
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             json.dump({"repos": {"*": {"method": "merge"}, "o/*": {"copilot": "off"}, "o/r": {"update": "none"}}}, f)
-        cfg = mq.load_config("o/r", f.name)
+        cfg = load_config("o/r", f.name)
         os.unlink(f.name)
         self.assertEqual((cfg["method"], cfg["copilot"], cfg["update"], cfg["author"]), ("merge", "off", "none", "me"))
 
@@ -321,13 +321,13 @@ class FieldTest(unittest.TestCase):
                                confirmed=None, format=fmt, approved_heads=approved_heads)
         buf = io.StringIO()
         bases = open_bases if open_bases is not None else [(p_["number"], p_.get("baseRefName")) for p_ in prs]
-        with mock.patch.object(mq, "fetch_repo", return_value=(meta, prs, "antonio")), \
-                mock.patch.object(mq, "open_pr_bases", return_value=bases), \
-                mock.patch.object(mq, "make_merge_checker", return_value=merge_checker), \
+        with mock.patch.object(status, "fetch_repo", return_value=(meta, prs, "antonio")), \
+                mock.patch.object(status, "open_pr_bases", return_value=bases), \
+                mock.patch.object(status, "make_merge_checker", return_value=merge_checker), \
                 mock.patch.object(github, "rest", side_effect=fake_rest), \
-                mock.patch.object(mq, "repo_uses_copilot", return_value=True), \
-                mock.patch.object(mq, "behind_by", return_value=0), \
-                mock.patch.object(mq, "load_config", return_value=cfg), \
+                mock.patch.object(status, "repo_uses_copilot", return_value=True), \
+                mock.patch.object(status, "behind_by", return_value=0), \
+                mock.patch.object(status, "load_config", return_value=cfg), \
                 contextlib.redirect_stdout(buf):
             self.assertEqual(mq.cmd_status(a), 0)
         return buf.getvalue()
@@ -558,14 +558,14 @@ class FourthRun(unittest.TestCase):
 
     def test_heads_split_inside_one_argument(self):
         # zsh passes an unquoted $HEADS as ONE argument
-        self.assertEqual(mq.parse_heads(["651=0505fb8 655=8298B6D,658=59ee43f"]),
+        self.assertEqual(arguments.parse_heads(["651=0505fb8 655=8298B6D,658=59ee43f"]),
                          {651: "0505fb8", 655: "8298b6d", 658: "59ee43f"})
-        self.assertEqual(mq.parse_heads(["651=0505fb8", "655=8298b6d"]), {651: "0505fb8", 655: "8298b6d"})
+        self.assertEqual(arguments.parse_heads(["651=0505fb8", "655=8298b6d"]), {651: "0505fb8", 655: "8298b6d"})
 
     def test_bad_heads_are_an_error_not_a_skipped_check(self):
         for bad in (["651"], ["651=xyz!"], ["abc=0505fb8"], ["651=0505fb8 655"]):
-            with self.assertRaises(mq.UsageError, msg=bad):
-                mq.parse_heads(bad)
+            with self.assertRaises(arguments.UsageError, msg=bad):
+                arguments.parse_heads(bad)
         import io, contextlib
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -982,9 +982,9 @@ class SecondCopilotReview(unittest.TestCase):
         self.assertEqual(copilot.eval_copilot(self.blue_pr([old, new]), DEFAULTS, repo_uses=True, confirmed="R2")["status"], "ok")
 
     def test_confirmed_needs_review_ids(self):
-        self.assertEqual(mq.parse_confirmed(["656=PRR_abc 14=PRR_def"]), {656: "PRR_abc", 14: "PRR_def"})
-        with self.assertRaises(mq.UsageError):
-            mq.parse_confirmed(["656"])
+        self.assertEqual(arguments.parse_confirmed(["656=PRR_abc 14=PRR_def"]), {656: "PRR_abc", 14: "PRR_def"})
+        with self.assertRaises(arguments.UsageError):
+            arguments.parse_confirmed(["656"])
         import contextlib, io
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -1028,10 +1028,10 @@ class SecondCopilotReview(unittest.TestCase):
 
         a = argparse.Namespace(repo="o/r", pr=[1], not_sha=None, timeout_sec=1000, settle_sec=90, interval=0)
         buf = io.StringIO()
-        with mock.patch.object(mq, "fetch_one", side_effect=fake_fetch), \
-                mock.patch.object(mq, "fetch_rules", return_value={"required_checks": []}), \
-                mock.patch.object(mq.time, "time", side_effect=lambda: now["t"]), \
-                mock.patch.object(mq.time, "sleep", side_effect=fake_sleep), contextlib.redirect_stdout(buf):
+        with mock.patch.object(waiting, "fetch_one", side_effect=fake_fetch), \
+                mock.patch.object(waiting, "fetch_rules", return_value={"required_checks": []}), \
+                mock.patch.object(waiting.time, "time", side_effect=lambda: now["t"]), \
+                mock.patch.object(waiting.time, "sleep", side_effect=fake_sleep), contextlib.redirect_stdout(buf):
             self.assertEqual(mq.cmd_wait_checks(a), 0)
         self.assertEqual(json.loads(buf.getvalue())["head"], "H2")
         first_h2 = min(t for t, h in polls if h == "H2")

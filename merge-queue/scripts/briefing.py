@@ -7,9 +7,9 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 from typing import Any
 
+from gates import ACTIONABLE
+
 COLOR = {"green": "🟢", "blue": "🔵", "yellow": "🟡", "none": "no verdict"}
-# What a PR that can still be merged by this run has as `next`.
-ACTIONABLE = ("merge", "wait_checks", "update", "confirm")
 SHOWN_PATHS = 3
 # Said in the Copilot part of the Why column, so not repeated among the warnings.
 SAID_ONCE = ("resolved by hand", "since the Copilot review")
