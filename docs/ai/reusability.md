@@ -30,40 +30,26 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | | `why_text`, `plan_text`, `update_phrase` | The cells of the plan table |
 | | `ACTIONABLE`, `COLOR` | The `next` values that can still merge; Copilot verdict to its emoji |
 | [`table.py`](../../merge-queue/scripts/table.py) | `table_lines(out)` | The plain table of `--format table`, as lines |
-
-Still in [`mq.py`](../../merge-queue/scripts/mq.py):
-
-| Name | One line |
-| ---- | -------- |
-| `COPILOT_RE` | Logins that are Copilot's reviewer |
-| `CHECK_OK`, `CHECK_FAIL` | Check conclusions counted as passed or failed |
-| `IRRELEVANT_RULES` | Ruleset rules that do not affect merging |
-| `MERGE_OF_BASE` | Commit message of a merge of the base into a branch |
-| `HISTORY_QUERY` | The reviews of recent pull requests |
-| `fetch_rules(repo, base)` | Rulesets and classic protection merged into one summary |
-| `repo_uses_copilot(repo, prs)` | Whether Copilot reviews in this repository |
-
-Pure logic (unit-tested):
-
-| Function | One line |
-| -------- | -------- |
-| `nodes(conn)`, `truncated(conn)` | Items of a GraphQL connection; whether it was cut short |
-| `ts(s)` | GitHub timestamp to `datetime` |
-| `is_copilot(actor)`, `is_addressing_author(actor, cfg)`, `copilot_verdict(body)` | Who wrote what; green, blue, yellow or none |
-| `is_release_pr(pr, cfg)` | Why a pull request is a release one, or `None` |
-| `checks_summary(pr, required)` | Failing, pending and passed checks of the head |
-| `commit_parents`, `commits_after_review`, `after_review_text` | Commits pushed after a Copilot review |
-| `eval_copilot`, `eval_approvals`, `rebase_risk` | One gate each |
-| `evaluate_pr(pr, ctx)` | Every gate for one pull request, and its `next` |
-| `classify_head_change`, `apply_head_change` | Whether a head moved since the approved briefing, and how |
-| `choose_method(meta, rules, preferred)` | The merge method the repository allows |
-| `diff_heads(before, now)` | Heads moved, pull requests opened or closed |
+| [`gates.py`](../../merge-queue/scripts/gates.py) | `evaluate_pr(pr, ctx)` | Every gate for one pull request, in order, and its `next` |
+| | `is_release_pr(pr, cfg)`, `rebase_risk(pr)` | Why a pull request is a release one; why a rebase would conflict |
+| [`copilot.py`](../../merge-queue/scripts/copilot.py) | `eval_copilot(pr, cfg, ...)`, `copilot_verdict(body)` | The Copilot gate; green, blue, yellow or none |
+| | `is_copilot(actor)`, `is_addressing_author(actor, cfg)` | Who wrote what |
+| | `commits_after_review`, `after_review_text` | Commits pushed after a Copilot review |
+| | `repo_uses_copilot(repo, prs)` | Whether Copilot reviews in this repository |
+| [`approvals.py`](../../merge-queue/scripts/approvals.py) | `eval_approvals(pr, rules)` | The approvals gate |
+| [`checks.py`](../../merge-queue/scripts/checks.py) | `checks_summary(pr, required)`, `CHECK_OK` | Failing, pending and passed checks of the head |
+| [`rules.py`](../../merge-queue/scripts/rules.py) | `fetch_rules(repo, base)` | Rulesets and classic protection merged into one summary |
+| | `choose_method(meta, rules, preferred)` | The merge method the repository allows |
+| [`heads.py`](../../merge-queue/scripts/heads.py) | `classify_head_change`, `apply_head_change` | Whether a head moved since the approved briefing, and how |
+| | `diff_heads(before, now)` | Heads moved, pull requests opened or closed |
+| [`connections.py`](../../merge-queue/scripts/connections.py) | `nodes(conn)`, `truncated(conn)` | Items of a GraphQL connection; whether it was cut short |
+| | `ts(stamp)`, `login(actor)`, `is_merge(commit)` | A timestamp as `datetime`; an actor's login; whether a commit is a merge |
 
 ## merge-queue: [`tests/test_mq.py`](../../merge-queue/tests/test_mq.py)
 
 | Builder | One line |
 | ------- | -------- |
-| `github`, `pull_requests` from [`context.py`](../../merge-queue/tests/context.py) | The modules under test, importable from the tests folder |
+| The modules under test, from [`context.py`](../../merge-queue/tests/context.py) | Importable from the tests folder |
 | `pr(**kw)` | A green, mergeable pull request; override any field |
 | `conn(*items)` | A GraphQL connection |
 | `review(body, ...)`, `thread(resolved, ...)` | A Copilot review; a review thread with replies |
