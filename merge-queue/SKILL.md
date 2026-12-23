@@ -383,15 +383,11 @@ the queue later.
 
 ## Configuration
 
-`SKILL/config/repos.json` holds per-repo defaults so the user doesn't repeat
-themselves: e.g. a repo without Copilot (`"copilot": "off"`), one that uses
-merge commits (`"method": "merge"`), one that doesn't need updating
-(`"update": "none"`), GitHub auto-merge instead of direct merges
-(`"auto_merge": true`, off by default), *Update with rebase* instead of GitHub's default
-merge commit (`"update": "rebase"`), and with it what to do when a rebase can't work
-(`"rebase_fallback": "merge"`, the default, or `"skip"`), extra release patterns, or bots whose comments are shown
-as candidate answers to a Copilot review (`addressing_bots`). When the user
-states a lasting preference for a repo ("in this repo we never use Copilot"),
-offer to save it there.
+`SKILL/config/repos.json` holds per-repo settings so the user doesn't repeat
+themselves, e.g. a repo without Copilot (`"copilot": "off"`) or one that uses
+merge commits (`"method": "merge"`). Every key, with its values and its
+default, is in the table under "Per-repo settings" in
+`SKILL/references/help.md`. When the user states a lasting preference for a
+repo ("in this repo we never use Copilot"), offer to save it there.
 
 Tests for the gate logic: `python3 -m unittest discover -s SKILL/tests`.

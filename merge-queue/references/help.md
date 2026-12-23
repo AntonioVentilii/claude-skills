@@ -58,15 +58,21 @@ At the end you get a report: what was merged, what was skipped and why, what to 
 
 Lasting preferences for a repo go in `merge-queue/config/repos.json` in the
 claude-skills clone (or just tell Claude "in this repo we never use Copilot"
-and it offers to save it). Keys:
+and it offers to save it). The first value is the default:
 
-- `author`: `me` | `all` | list of logins;
-- `copilot`: `auto` | `required` | `off`;
-- `update`: `merge` | `rebase` | `none`;
-- `method`: `squash` | `merge` | `rebase`;
-- `auto_merge`: `false` | `true`;
-- `rebase_fallback`: `merge` | `skip`;
-- `exclude_labels`, release patterns, `wait_timeout_minutes`.
+| Key | Values | What it sets |
+|---|---|---|
+| `author` | `me`, `all`, list of logins | Whose PRs go in the queue. |
+| `copilot` | `auto`, `required`, `off` | Whether a Copilot review is needed; `auto` looks at whether the repo uses it. |
+| `update` | `merge`, `rebase`, `none` | How a PR behind is updated: GitHub's *Update branch* with a merge commit, *Update with rebase*, or not at all. |
+| `method` | `squash`, `merge`, `rebase` | How PRs are merged, if the repo allows it. |
+| `auto_merge` | `false`, `true` | Merge directly once green, or use GitHub's auto-merge. |
+| `rebase_fallback` | `merge`, `skip` | With `update: rebase`, what to do when a rebase can't work: merge the base in instead (only with squash merges), or skip the PR. |
+| `wait_timeout_minutes` | `45` | How long to wait for the CI of one PR. |
+| `exclude_labels` | list | Labels that hold a PR back, like `do-not-merge`, `wip`, `hold`. |
+| `exclude_title_patterns` | list of regular expressions | Titles that hold a PR back, like `[WIP]`. |
+| `release` | `branches`, `labels`, `titles` | What marks a release PR, which is always left out. |
+| `addressing_bots` | list of logins | Bots whose comments can count as an answer to a Copilot review. |
 
 Example, for a repo without Copilot that uses merge commits:
 
