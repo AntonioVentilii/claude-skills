@@ -27,6 +27,7 @@ Read freely; change only when the task asks for it.
 | The hard rules of a skill (`### Hard rules` in [`merge-queue/SKILL.md`](../../merge-queue/SKILL.md), the guardrails of a project profile) | They are what keeps the skill safe on real repositories. |
 | [`limits-baseline.json`](../../.github/scripts/limits-baseline.json), the baselines in [`pyproject.toml`](../../pyproject.toml) | They list what broke the standard before the gate. An entry is lowered or removed, never raised or added. |
 | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | It reports `checks-pass`, the check `main` requires. |
+| [`LICENSE`](../../LICENSE) | Antonio chose MIT; only he changes it. |
 
 ## What an agent may do without asking
 

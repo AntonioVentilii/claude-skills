@@ -57,3 +57,7 @@ This repo can double as a Claude Code **plugin marketplace** when you want to
 share skills with a team — the same folders install via the plugin system from
 the git URL. No restructuring needed to start; add a marketplace manifest when
 that day comes.
+
+## License
+
+[MIT](./LICENSE): use, change and share these skills freely, keeping the copyright notice.

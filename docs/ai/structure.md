@@ -20,6 +20,7 @@ pyproject.toml           ruff and mypy settings, with their baselines
 docs/ai/                 these agent docs
 AGENTS.md, CLAUDE.md     the entry point for agents, and its pointer
 README.md                the skills list and how to install them, for people
+LICENSE                  MIT
 ```
 
 Today's skills:
