@@ -23,10 +23,10 @@ def _behind(r: dict[str, Any]) -> int | None:
 
 
 def _checks_text(ck: dict[str, Any]) -> str:
-    required = ck.get("required") or []
-    green = f"{ck['passed']} check(s) green" + (f" (required: {', '.join(required)})" if required else "")
+    named = f" (required: {', '.join(ck['required'])})" if ck["required"] else ""
+    green = f"{ck['passed']} check(s) green{named}"
     texts = {"success": green, "none": "no CI", "pending": "CI running", "failure": "CI failing"}
-    return str(texts.get(ck["state"], ck["state"]))
+    return texts[ck["state"]]
 
 
 def why_text(r: dict[str, Any]) -> str:
@@ -34,7 +34,7 @@ def why_text(r: dict[str, Any]) -> str:
     cp, behind = r["gates"]["copilot"], _behind(r)
     bits, said = [], []
     if cp["status"] not in ("n/a", "pending", "missing", "unhandled"):  # those are already blockers
-        bits.append(f"Copilot {COLOR.get(cp['verdict'] or '', '')} {cp['detail']}".replace("  ", " "))
+        bits.append(f"Copilot {COLOR[cp['verdict']]} {cp['detail']}")
         said = list(unseen_by_copilot(cp.get("after_review") or {}))
     bits.append(_checks_text(r["gates"]["checks"]))
     if behind:
