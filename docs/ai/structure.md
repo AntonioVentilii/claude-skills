@@ -12,6 +12,7 @@
   tests/                 unit tests of the scripts (merge-queue)
   config/                per-repository settings read by the scripts (merge-queue)
 .github/
+  CODEOWNERS             who reviews what: Antonio, everything
   workflows/checks.yml   the quality gate, ending in the checks-pass job
   scripts/               the checks written for this repository, and the limits baseline
   requirements-checks.txt  the pinned tools of the gate

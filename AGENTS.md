@@ -52,7 +52,7 @@ gate has tools to install ([`pr-and-ci.md`](./docs/ai/pr-and-ci.md)).
 | [`merge-queue/config/repos.json`](./merge-queue/config/repos.json) | Per-repository defaults of the skill |
 | [`prototype-to-app-port/`](./prototype-to-app-port/) | Methodology to port a design prototype into an app, with per-project profiles |
 | [`sapiens/`](./sapiens/) | Concise but complete answer style |
-| [`.github/`](./.github/) | The CI workflow, its check scripts and their pinned tools |
+| [`.github/`](./.github/) | The CI workflow, its check scripts and their pinned tools, `CODEOWNERS` |
 | [`Makefile`](./Makefile), [`pyproject.toml`](./pyproject.toml) | The local gates; the ruff and mypy settings |
 | [`docs/ai/`](./docs/ai/) | These agent docs |
 
