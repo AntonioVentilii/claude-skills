@@ -7,12 +7,10 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 from typing import Any
 
-from gates import ACTIONABLE
+from gates import ACTIONABLE, unseen_by_copilot
 
 COLOR = {"green": "🟢", "blue": "🔵", "yellow": "🟡", "none": "no verdict"}
 SHOWN_PATHS = 3
-# Said in the Copilot part of the Why column, so not repeated among the warnings.
-SAID_ONCE = ("resolved by hand", "since the Copilot review")
 
 
 def _refs(numbers: Iterable[int]) -> str:
@@ -20,7 +18,7 @@ def _refs(numbers: Iterable[int]) -> str:
 
 
 def _behind(r: dict[str, Any]) -> int | None:
-    behind: int | None = (r.get("gates", {}).get("up_to_date") or {}).get("behind_by")
+    behind: int | None = r["gates"]["up_to_date"]["behind_by"]
     return behind
 
 
@@ -33,30 +31,26 @@ def _checks_text(ck: dict[str, Any]) -> str:
 
 def why_text(r: dict[str, Any]) -> str:
     """Why column: always show the Copilot verdict and CI state, then problems."""
-    gates = r.get("gates", {})
-    bits = []
-    cp = gates.get("copilot")
-    if cp and cp.get("status") not in ("n/a", "pending", "missing", "unhandled"):  # those are already blockers
-        bits.append(f"Copilot {COLOR.get(cp.get('verdict') or '', '')} {cp['detail']}".replace("  ", " "))
-    if gates.get("checks"):
-        bits.append(_checks_text(gates["checks"]))
-    if _behind(r):
-        bits.append(f"behind by {_behind(r)} right now")
-    shown = " ".join(bits)
-    bits += r.get("blockers", [])
-    bits += [w for w in r.get("warnings", []) if not any(k in w and k in shown for k in SAID_ONCE)]
-    return "; ".join(bits) or "all gates pass"
+    cp, behind = r["gates"]["copilot"], _behind(r)
+    bits, said = [], []
+    if cp["status"] not in ("n/a", "pending", "missing", "unhandled"):  # those are already blockers
+        bits.append(f"Copilot {COLOR.get(cp['verdict'] or '', '')} {cp['detail']}".replace("  ", " "))
+        said = list(unseen_by_copilot(cp.get("after_review") or {}))
+    bits.append(_checks_text(r["gates"]["checks"]))
+    if behind:
+        bits.append(f"behind by {behind} right now")
+    return "; ".join([*bits, *r["blockers"], *(w for w in r["warnings"] if w not in said)])
 
 
 def update_phrase(r: dict[str, Any], base: str) -> str:
     merge = f"update with {base} via a merge commit"
-    return {"rebase": f"update with rebase on {base}", "none": "no update"}.get(r.get("update_method") or "", merge)
+    return {"rebase": f"update with rebase on {base}", "none": "no update"}.get(r["update_method"], merge)
 
 
 def plan_text(r: dict[str, Any], base: str, *, later: bool) -> str:
     """What will happen to this PR. `later`: PRs before it will have landed."""
     update = update_phrase(r, base) + (" (after the PRs above land)" if later else "")
-    updates = r.get("update_method") != "none"
+    updates = r["update_method"] != "none"
     action: str = r["next"]
     if action == "update" or (later and updates and action in ("merge", "wait_checks")):
         return f"{update}, wait for CI, merge"
@@ -98,7 +92,7 @@ def _update_text(update: str, base: str) -> str:
 
 
 def _falls_back_to_merge(out: dict[str, Any]) -> bool:
-    return out["config"].get("rebase_fallback", "merge") == "merge" and out.get("merge_method") == "squash"
+    return out["config"]["rebase_fallback"] == "merge" and out.get("merge_method") == "squash"
 
 
 def _update_notes(out: dict[str, Any]) -> Iterator[str]:
@@ -279,7 +273,7 @@ def brief_lines(out: dict[str, Any]) -> Iterator[str]:
         yield f"No open PRs in {out['repo']}: nothing to do. Nothing will be changed."
         return
     yield from _plan_table(out)
-    asks = [r for r in queue if (r["gates"].get("copilot") or {}).get("status") == "confirm"]
+    asks = [r for r in queue if r["gates"]["copilot"]["status"] == "confirm"]
     yield from _questions(asks)
     yield from _rebase_risks(out)
     yield from _overlaps(queue)

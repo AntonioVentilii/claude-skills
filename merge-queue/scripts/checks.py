@@ -53,5 +53,5 @@ def checks_summary(pr: dict[str, Any], required: list[str] | None = None) -> dic
         "pending": found["pending"],
         "passed": len(found["passed"]),
         "sha": commit.get("oid"),
-        "required": sorted(set(required or [])),
+        "required": required or [],
     }

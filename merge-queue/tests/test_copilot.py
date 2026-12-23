@@ -3,7 +3,7 @@
 import unittest
 from unittest import mock
 
-from context import copilot, github, settings
+from context import copilot, github
 from support import (
     BLUE,
     BOB,
@@ -16,6 +16,7 @@ from support import (
     comment,
     commit,
     conn,
+    ctx,
     pr,
     pr_commits,
     review,
@@ -35,8 +36,8 @@ class Verdict(unittest.TestCase):
 
 class Gate(unittest.TestCase):
     def ev(self, p: Json, mode: str = "auto", *, uses: bool = True, confirmed: str | None = None) -> Json:
-        cfg = {**settings.DEFAULTS, "copilot": mode}
-        gate: Json = copilot.eval_copilot(p, cfg, repo_uses=uses, confirmed=confirmed)
+        given = ctx({"copilot": mode}, repo_uses_copilot=uses, confirmed={p["number"]: confirmed})
+        gate: Json = copilot.eval_copilot(p, given)
         return gate
 
     def test_green_clean(self) -> None:
@@ -119,14 +120,14 @@ class AfterTheReview(unittest.TestCase):
         rv = {**review(YELLOW), "commit": {"oid": "c1"}}
         commits = pr_commits(commit("c1", "p"), commit("c2", "p"), commit("c3", "p", "m"), commit("c4", "p"))
         p = pr(reviews=conn(rv), reviewThreads=conn(thread(resolved=True)), prCommits=commits)
-        cp = copilot.eval_copilot(p, settings.DEFAULTS, repo_uses=True)
+        cp = copilot.eval_copilot(p, ctx())
         self.assertEqual(cp["status"], "ok")
         self.assertEqual(cp["after_review"], {"commits": 3, "merges": 1})
         self.assertIn("2 new commit(s) + 1 merge(s) of the base since the Copilot review", cp["detail"])
         gone = pr(
             reviews=conn({**rv, "commit": {"oid": "zz"}}), reviewThreads=conn(thread(resolved=True)), prCommits=commits
         )
-        self.assertIn("history rewritten", copilot.eval_copilot(gone, settings.DEFAULTS, repo_uses=True)["detail"])
+        self.assertIn("history rewritten", copilot.eval_copilot(gone, ctx())["detail"])
 
     def test_hand_resolved_merge_after_copilot_review_is_flagged(self) -> None:
         commits = pr_commits(commit("c1", "c0"), commit("r1", "c1", "m"))

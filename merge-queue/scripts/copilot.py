@@ -43,7 +43,7 @@ def is_addressing_author(actor: dict[str, Any] | None, cfg: dict[str, Any]) -> b
         return False
     name = (login(actor) or "").lower()
     if actor.get("__typename") == "Bot" or name.endswith("[bot]"):
-        return any(name.startswith(b.lower()) for b in cfg.get("addressing_bots", []))
+        return any(name.startswith(b.lower()) for b in cfg["addressing_bots"])
     return True
 
 
@@ -116,20 +116,25 @@ def after_review_text(after: dict[str, Any] | None) -> str:
     return "; " + " + ".join(parts) + " since the Copilot review" if parts else ""
 
 
-def _no_review(pr: dict[str, Any], *, expected: bool) -> dict[str, Any]:
+def _no_review(pr: dict[str, Any], *, expected: bool, asked_by_rule: bool) -> dict[str, Any]:
     if _requested(pr):
         return {"status": "pending", "verdict": None, "detail": "Copilot review requested, not arrived yet"}
     if not expected:
         return {"status": "n/a", "verdict": None, "detail": "Copilot not used in this repo"}
     moved = next(iter(nodes(pr.get("timelineItems"))), {})
-    why = ""
+    usual, why = "repo normally gets one", ""
     if moved.get("previousRefName"):
         why = (
             f"; it was opened against `{moved['previousRefName']}` and moved to `{moved.get('currentRefName')}`"
             " later (when the PR it was stacked on merged), so a rule that requests Copilot on new PRs"
             " never fired for it"
         )
-    detail = f"no Copilot review and none requested (repo normally gets one){why}; request it yourself if you want it"
+    elif asked_by_rule:
+        usual = (
+            "a branch rule should have requested it, but it never started on this PR: e.g. it was opened as a"
+            " draft, or before the rule existed"
+        )
+    detail = f"no Copilot review and none requested ({usual}){why}; request it yourself if you want it"
     return {"status": "missing", "verdict": None, "detail": detail}
 
 
@@ -161,9 +166,12 @@ def _candidates(
 
 
 def _judge(
-    review: dict[str, Any], threads: list[dict[str, Any]], candidates: list[dict[str, Any]], confirmed: str | None
+    review: dict[str, Any],
+    verdict: str,
+    threads: list[dict[str, Any]],
+    candidates: list[dict[str, Any]],
+    confirmed: str | None,
 ) -> dict[str, Any]:
-    verdict = copilot_verdict(review.get("body"))
     label = "no verdict" if verdict == "none" else verdict
     unresolved = sum(not t.get("isResolved") for t in threads)
     if unresolved:
@@ -182,35 +190,33 @@ def _judge(
     return {"status": "confirm", "candidates": candidates, "detail": detail}
 
 
-def eval_copilot(
-    pr: dict[str, Any],
-    cfg: dict[str, Any],
-    *,
-    repo_uses: bool,
-    confirmed: str | None = None,
-    merge_checker: MergeChecker | None = None,
-) -> dict[str, Any]:
+def eval_copilot(pr: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
     """Returns {status: ok|pending|missing|unhandled|confirm|n/a, verdict, detail, ...}.
 
     `confirm` means: the verdict needs an answer (blue, or yellow without inline
     threads), and there ARE comments after the review, but whether they really
     resolve it is a human judgement. The result carries the review link, its
     `review_id` and the candidate comment links so the user can be asked.
-    `confirmed` is the review_id the user said yes to: it only counts while that
-    is still the latest Copilot review (a newer review needs a new answer)."""
-    mode = cfg.get("copilot", "auto")
+    `confirmed` in ctx has the review_id the user said yes to: it only counts while
+    that is still the latest Copilot review (a newer review needs a new answer)."""
+    mode = ctx["cfg"]["copilot"]
     if mode == "off":
         return {"status": "n/a", "verdict": None, "detail": "Copilot gate disabled"}
     reviews = [r for r in nodes(pr.get("reviews")) if is_copilot(r.get("author"))]
     if not reviews:
-        return _no_review(pr, expected=mode == "required" or repo_uses)
+        return _no_review(
+            pr,
+            expected=mode == "required" or ctx["repo_uses_copilot"],
+            asked_by_rule=bool(ctx["rules"].get("copilot_review")),
+        )
     latest = sorted(reviews, key=lambda r: ts(r.get("submittedAt")))[-1]
     verdict = copilot_verdict(latest.get("body"))
     if _requested(pr):
         return {"status": "pending", "verdict": verdict, "detail": "Copilot re-review requested, not arrived yet"}
     threads = _copilot_threads(pr)
-    judged = _judge(latest, threads, _candidates(pr, threads, latest, cfg), confirmed)
-    after = commits_after_review(pr, (latest.get("commit") or {}).get("oid"), merge_checker)
+    confirmed = ctx.get("confirmed", {}).get(pr["number"])
+    judged = _judge(latest, verdict, threads, _candidates(pr, threads, latest, ctx["cfg"]), confirmed)
+    after = commits_after_review(pr, (latest.get("commit") or {}).get("oid"), ctx.get("merge_checker"))
     judged["detail"] += after_review_text(after)
     review = {"verdict": verdict, "review_url": latest.get("url"), "review_id": latest.get("id"), "after_review": after}
     return {**review, **judged}

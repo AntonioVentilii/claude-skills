@@ -2,7 +2,7 @@
 
 import unittest
 
-from context import briefing, copilot, gates, settings
+from context import briefing, copilot, gates
 from support import (
     BLUE,
     BOB,
@@ -60,7 +60,7 @@ class Sections(unittest.TestCase):
             "merge_method_note": "squash (preferred)",
             "copilot_mode": "auto",
             "repo_uses_copilot": True,
-            "config": {"author": "me", "update": "rebase"},
+            "config": {"author": "me", "update": "rebase", "rebase_fallback": "merge"},
             "rules": {"required_approvals": 1},
             "notes": [],
             "queue": [res],
@@ -156,7 +156,7 @@ class Cells(unittest.TestCase):
         self.assertIn("behind by 1 right now", briefing.why_text(r))
 
     def test_confirm_shows_commits_copilot_never_saw(self) -> None:
-        cp = copilot.eval_copilot(BLUE_WITH_LATE_COMMIT, settings.DEFAULTS, repo_uses=True)
+        cp = copilot.eval_copilot(BLUE_WITH_LATE_COMMIT, ctx())
         self.assertEqual(cp["status"], "confirm")
         self.assertIn("1 new commit(s) + 2 merge(s) of the base since the Copilot review", cp["detail"])
         text = run_status([BLUE_WITH_LATE_COMMIT], fmt="brief")

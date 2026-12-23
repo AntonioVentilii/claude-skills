@@ -10,13 +10,13 @@ from connections import nodes, truncated
 from gates import ACTIONABLE
 
 
-def note_dependents(queue: list[dict[str, Any]], bases: Iterable[tuple[int, str | None]], base: str) -> None:
+def note_dependents(queue: list[dict[str, Any]], bases: Iterable[tuple[int, str]], base: str) -> None:
     """Stacked PRs: a queued PR whose head branch is the base of other open PRs.
     Merging it makes GitHub retarget them to the default branch (when the
     head branch is deleted on merge), carrying its original commits."""
     by_base = defaultdict(list)
     for number, its_base in bases:
-        by_base[its_base or ""].append(number)
+        by_base[its_base].append(number)
     for r in queue:
         dependents = sorted(n for n in by_base.get(r["head"] or "", []) if n != r["number"])
         if not dependents:

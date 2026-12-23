@@ -35,8 +35,10 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | [`waiting.py`](../../merge-queue/scripts/waiting.py) | `wait_checks(args)`, `wait_merged(args)` | Poll until CI is settled, or the merge landed; a report and an exit code |
 | [`gates.py`](../../merge-queue/scripts/gates.py) | `evaluate_pr(pr, ctx)` | Every gate for one pull request, in order, and its `next` |
 | | `ACTIONABLE` | The `next` values of a pull request that can still merge |
+| | `exclusion(pr, ctx)` | Why a pull request is not part of the queue, or `None` |
+| | `unseen_by_copilot(after_review)` | The warnings about code pushed after the Copilot review |
 | | `is_release_pr(pr, cfg)`, `rebase_risk(pr)` | Why a pull request is a release one; why a rebase would conflict |
-| [`copilot.py`](../../merge-queue/scripts/copilot.py) | `eval_copilot(pr, cfg, ...)`, `copilot_verdict(body)` | The Copilot gate; green, blue, yellow or none |
+| [`copilot.py`](../../merge-queue/scripts/copilot.py) | `eval_copilot(pr, ctx)`, `copilot_verdict(body)` | The Copilot gate; green, blue, yellow or none |
 | | `is_copilot(actor)`, `is_addressing_author(actor, cfg)` | Who wrote what |
 | | `commits_after_review`, `after_review_text` | Commits pushed after a Copilot review |
 | | `repo_uses_copilot(repo, prs)` | Whether Copilot reviews in this repository |
