@@ -21,196 +21,20 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
-import os
 import re
-import subprocess
 import sys
 import time
 from datetime import datetime, timezone
 
-SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CONFIG_PATH = os.path.join(SKILL_DIR, "config", "repos.json")
-
-# ---------------------------------------------------------------------------
-# Defaults (overridden by config/repos.json, then by CLI flags)
-# ---------------------------------------------------------------------------
-DEFAULTS: dict = {
-    "author": "me",  # "me" | "all" | ["login", ...]
-    "copilot": "auto",  # "auto" | "required" | "off"
-    # How a PR behind the base is brought up to date, like GitHub's "Update
-    # branch" button: "merge" = "Update with merge commit", the button's
-    # default (gh pr update-branch N); "rebase" = "Update with rebase", opt-in
-    # (--rebase); "none" = don't update. GitHub has no repo setting for the
-    # button's method (the UI only remembers each user's last pick), so the
-    # default follows GitHub's default.
-    "update": "merge",
-    "method": "squash",  # "squash" | "merge" | "rebase"
-    "exclude_labels": [
-        "do-not-merge", "do not merge", "dont-merge", "wip", "work in progress",
-        "hold", "on hold", "on-hold", "blocked", "no-merge-queue",
-    ],
-    "exclude_title_patterns": [r"^\s*\[?\s*(wip|draft|do not merge|dnm)\s*\]?\b"],
-    "release": {
-        "branches": [
-            "release-please--*", "changeset-release/*", "release/*", "releases/*",
-            "release-*", "prepare-release*", "chore/release*", "chore-release*",
-        ],
-        "labels": ["autorelease: pending", "autorelease: tagged", "release", "type: release"],
-        "titles": [
-            r"^(chore|build|ci|release)(\([^)]*\))?!?:\s*(prepare\s+)?release\b",
-            r"^\s*\[?release\]?[\s:]",
-            r"^\s*(release|bump version)\s+v?\d+\.\d+",
-            r"^\s*v?\d+\.\d+\.\d+(\S*)\s*$",
-            r"^chore(\([^)]*\))?:\s*version packages\b",
-        ],
-    },
-    # Bot logins (prefix match, case-insensitive) whose comments count as a
-    # human-equivalent answer to a Copilot review (e.g. an agent posting for you).
-    "addressing_bots": ["claude"],
-    "wait_timeout_minutes": 45,
-    # Merge directly once everything is green (default). true = use GitHub
-    # auto-merge (`gh pr merge --auto`) where the repo allows it. Opt-in only:
-    # many users forbid --auto in their own instructions.
-    "auto_merge": False,
-    # When a rebase can't work (the PR carries commits already squash-merged
-    # into the base, e.g. a PR that was stacked on one merged before it):
-    # "merge" = update by merging the base in instead (only when the final
-    # merge is a squash, so no merge commit reaches the base), "skip" = skip it.
-    "rebase_fallback": "merge",
-}
+import github
+from arguments import UsageError, parse_confirmed, parse_heads
+from commits import base_membership, behind_by, make_merge_checker
+from pull_requests import fetch_one, fetch_repo, open_pr_bases, open_prs
+from settings import apply_cli_overrides, load_config
 
 COPILOT_RE = re.compile(r"^(copilot-pull-request-reviewer(\[bot\])?|copilot)$", re.I)
 CHECK_OK = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 CHECK_FAIL = {"FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE", "ERROR"}
-
-# ---------------------------------------------------------------------------
-# gh plumbing
-# ---------------------------------------------------------------------------
-
-
-class GhError(RuntimeError):
-    pass
-
-
-def gh(args: list[str], check: bool = True) -> tuple[int, str, str]:
-    try:
-        p = subprocess.run(["gh", *args], capture_output=True, text=True)
-    except FileNotFoundError as e:  # pragma: no cover
-        raise GhError("gh CLI not found on PATH") from e
-    if check and p.returncode != 0:
-        raise GhError(f"gh {' '.join(args[:3])} ... failed: {p.stderr.strip() or p.stdout.strip()}")
-    return p.returncode, p.stdout, p.stderr
-
-
-def graphql(query: str, **variables) -> dict:
-    args = ["api", "graphql", "-f", f"query={query}"]
-    for k, v in variables.items():
-        if v is None:
-            args += ["-F", f"{k}=null"]
-        elif isinstance(v, bool):
-            args += ["-F", f"{k}={'true' if v else 'false'}"]
-        elif isinstance(v, int):
-            args += ["-F", f"{k}={v}"]
-        else:
-            args += ["-f", f"{k}={v}"]
-    _, out, _ = gh(args)
-    data = json.loads(out)
-    if data.get("errors"):
-        raise GhError("GraphQL errors: " + "; ".join(e.get("message", "?") for e in data["errors"]))
-    return data["data"]
-
-
-def rest(path: str) -> tuple[bool, object]:
-    code, out, err = gh(["api", "-H", "Accept: application/vnd.github+json", path], check=False)
-    if code != 0:
-        return False, err.strip() or out.strip()
-    try:
-        return True, json.loads(out)
-    except json.JSONDecodeError:
-        return False, out
-
-
-def current_repo() -> str:
-    _, out, _ = gh(["repo", "view", "--json", "nameWithOwner", "-q", ".nameWithOwner"])
-    return out.strip()
-
-
-PR_FIELDS = """
-number title url isDraft createdAt state merged mergedAt mergedBy { login }
-author { login __typename }
-baseRefName headRefName headRefOid
-isCrossRepository maintainerCanModify
-labels(first: 100) { totalCount nodes { name } }
-files(first: 100) { totalCount nodes { path } }
-timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT], last: 1) { nodes { ... on BaseRefChangedEvent { createdAt previousRefName currentRefName } } }
-mergeable mergeStateStatus reviewDecision
-autoMergeRequest { mergeMethod enabledAt }
-reviewRequests(first: 20) { nodes { requestedReviewer { __typename ... on Actor { login } ... on Team { slug } } } }
-reviews(last: 100) { totalCount nodes { id url author { login __typename } state body submittedAt commit { oid } } }
-comments(last: 100) { nodes { url author { login __typename } createdAt } }
-reviewThreads(first: 100) { totalCount nodes { isResolved isOutdated comments(first: 30) { nodes { url author { login __typename } createdAt pullRequestReview { id } } } } }
-prCommits: commits(first: 100) { totalCount nodes { commit { oid messageHeadline parents(first: 2) { totalCount nodes { oid } }
-  associatedPullRequests(first: 5) { totalCount nodes { number merged } } } } }
-commits(last: 1) { nodes { commit { oid statusCheckRollup { state contexts(first: 100) { totalCount nodes {
-  __typename
-  ... on CheckRun { name status conclusion detailsUrl }
-  ... on StatusContext { context state targetUrl }
-} } } } } }
-"""
-
-REPO_QUERY = """
-query($owner: String!, $name: String!, $cursor: String) {
-  viewer { login }
-  repository(owner: $owner, name: $name) {
-    nameWithOwner isPrivate viewerPermission
-    defaultBranchRef { name }
-    autoMergeAllowed squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed deleteBranchOnMerge
-    pullRequests(states: OPEN, first: 20, after: $cursor, orderBy: {field: CREATED_AT, direction: ASC}) {
-      pageInfo { hasNextPage endCursor }
-      nodes { %s }
-    }
-  }
-}
-""" % PR_FIELDS
-
-ONE_PR_QUERY = """
-query($owner: String!, $name: String!, $number: Int!) {
-  viewer { login }
-  repository(owner: $owner, name: $name) {
-    nameWithOwner isPrivate viewerPermission
-    defaultBranchRef { name }
-    autoMergeAllowed squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed deleteBranchOnMerge
-    pullRequest(number: $number) { %s }
-  }
-}
-""" % PR_FIELDS
-
-OPEN_BASES_QUERY = """
-query($owner: String!, $name: String!, $cursor: String) {
-  repository(owner: $owner, name: $name) {
-    pullRequests(states: OPEN, first: 100, after: $cursor) {
-      pageInfo { hasNextPage endCursor }
-      nodes { number title baseRefName headRefOid author { login } }
-    }
-  }
-}
-"""
-
-
-def open_prs(repo: str) -> list[dict]:
-    owner, name = repo.split("/", 1)
-    out, cursor = [], None
-    while True:
-        d = graphql(OPEN_BASES_QUERY, owner=owner, name=name, cursor=cursor)
-        conn_ = d["repository"]["pullRequests"]
-        out += conn_["nodes"]
-        if not conn_["pageInfo"]["hasNextPage"]:
-            return out
-        cursor = conn_["pageInfo"]["endCursor"]
-
-
-def open_pr_bases(repo: str) -> list[tuple[int, str]]:
-    return [(n["number"], n["baseRefName"]) for n in open_prs(repo)]
 
 
 def diff_heads(before: dict[int, str], now: list[dict]) -> dict:
@@ -229,7 +53,7 @@ def cmd_changes(a) -> int:
     before = parse_heads(a.heads)
     if not before:
         raise UsageError("changes: pass --heads N=SHA for every PR in the briefing (its all_heads)")
-    repo = a.repo or current_repo()
+    repo = a.repo or github.current_repo()
     print(json.dumps(diff_heads(before, open_prs(repo)), indent=2))
     return 0
 
@@ -245,36 +69,6 @@ query($owner: String!, $name: String!) {
 """
 
 
-def fetch_repo(repo: str, numbers: list[int] | None) -> tuple[dict, list[dict], str]:
-    owner, name = repo.split("/", 1)
-    prs: list[dict] = []
-    if numbers:
-        meta = None
-        viewer = ""
-        for n in numbers:
-            d = graphql(ONE_PR_QUERY, owner=owner, name=name, number=n)
-            viewer = d["viewer"]["login"]
-            r = d["repository"]
-            meta = meta or {k: v for k, v in r.items() if k != "pullRequest"}
-            if r.get("pullRequest"):
-                prs.append(r["pullRequest"])
-        return meta or {}, prs, viewer
-    cursor = None
-    meta: dict = {}
-    viewer = ""
-    while True:
-        d = graphql(REPO_QUERY, owner=owner, name=name, cursor=cursor)
-        viewer = d["viewer"]["login"]
-        r = d["repository"]
-        meta = {k: v for k, v in r.items() if k != "pullRequests"}
-        prs += r["pullRequests"]["nodes"]
-        pi = r["pullRequests"]["pageInfo"]
-        if not pi["hasNextPage"]:
-            break
-        cursor = pi["endCursor"]
-    return meta, prs, viewer
-
-
 def repo_uses_copilot(repo: str, open_prs: list[dict]) -> bool:
     for pr in open_prs:
         if any(is_copilot(r.get("author")) for r in nodes(pr.get("reviews"))):
@@ -283,8 +77,8 @@ def repo_uses_copilot(repo: str, open_prs: list[dict]) -> bool:
             return True
     owner, name = repo.split("/", 1)
     try:
-        d = graphql(HISTORY_QUERY, owner=owner, name=name)
-    except GhError:
+        d = github.graphql(HISTORY_QUERY, owner=owner, name=name)
+    except github.GhError:
         return False
     for pr in d["repository"]["pullRequests"]["nodes"]:
         if any(is_copilot(r.get("author")) for r in nodes(pr.get("reviews"))):
@@ -311,7 +105,7 @@ def fetch_rules(repo: str, base: str) -> dict:
     }
     known_pr_params = {"required_approving_review_count", "require_code_owner_review",
                        "required_review_thread_resolution", "allowed_merge_methods"}
-    ok, data = rest(f"repos/{repo}/rules/branches/{base}?per_page=100")
+    ok, data = github.rest(f"repos/{repo}/rules/branches/{base}?per_page=100")
     if ok and isinstance(data, list):
         if data:
             rules["sources"].append("rulesets")
@@ -340,7 +134,7 @@ def fetch_rules(repo: str, base: str) -> dict:
                                            "review_drafts": bool(p.get("review_draft_pull_requests"))}
             elif t and t not in IRRELEVANT_RULES:
                 rules["other"].append(t)
-    ok, prot = rest(f"repos/{repo}/branches/{base}/protection")
+    ok, prot = github.rest(f"repos/{repo}/branches/{base}/protection")
     if ok and isinstance(prot, dict):
         rules["sources"].append("branch-protection")
         rsc = prot.get("required_status_checks") or {}
@@ -356,68 +150,6 @@ def fetch_rules(repo: str, base: str) -> dict:
     if rules["allowed_methods"] is not None:
         rules["allowed_methods"] = sorted(rules["allowed_methods"])  # JSON-safe
     return rules
-
-
-def base_membership(repo: str, base: str, since: str):
-    """in_base(sha) for one approved head: one compare call lists the base's
-    commits since `since` (the usual case: what a merge of the base brought
-    in); only commits beyond that list cost an extra lookup each."""
-    ok, data = rest(f"repos/{repo}/compare/{since}...{base}")
-    known: set[str] = set()
-    if ok and isinstance(data, dict):
-        known = {c.get("sha") for c in data.get("commits") or [] if c.get("sha")}
-    cache: dict[str, bool] = {}
-
-    def in_base(sha: str) -> bool:
-        if sha in known:
-            return True
-        if sha not in cache:  # older base history, or beyond the listed commits
-            cache[sha] = in_history(repo, base, sha)
-        return cache[sha]
-    return in_base
-
-
-def in_history(repo: str, base: str, sha: str) -> bool:
-    """True when commit `sha` is in `base`'s history (i.e. an ancestor of it)."""
-    ok, data = rest(f"repos/{repo}/compare/{sha}...{base}")
-    return ok and isinstance(data, dict) and data.get("status") in ("ahead", "identical")
-
-
-def behind_by(repo: str, base: str, head_sha: str) -> int | None:
-    ok, data = rest(f"repos/{repo}/compare/{base}...{head_sha}")
-    if ok and isinstance(data, dict):
-        return int(data.get("behind_by", 0))
-    return None
-
-
-# ---------------------------------------------------------------------------
-# Config
-# ---------------------------------------------------------------------------
-
-
-def deep_merge(a: dict, b: dict) -> dict:
-    out = dict(a)
-    for k, v in (b or {}).items():
-        if isinstance(v, dict) and isinstance(out.get(k), dict):
-            out[k] = deep_merge(out[k], v)
-        else:
-            out[k] = v
-    return out
-
-
-def load_config(repo: str, path: str = CONFIG_PATH) -> dict:
-    cfg = dict(DEFAULTS)
-    try:
-        with open(path) as f:
-            file_cfg = json.load(f)
-    except FileNotFoundError:
-        return cfg
-    owner = repo.split("/")[0]
-    for key in ("*", f"{owner}/*", repo):
-        entry = (file_cfg.get("repos") or {}).get(key)
-        if entry:
-            cfg = deep_merge(cfg, entry)
-    return cfg
 
 
 # ---------------------------------------------------------------------------
@@ -541,57 +273,6 @@ def checks_summary(pr: dict, required: list[str] | None = None) -> dict:
         state = "none"
     return {"state": state, "failing": failing, "pending": pending, "passed": len(passed), "sha": commit.get("oid"),
             "required": sorted(set(required or []))}
-
-
-def merge_check(sha: str, parents: list[str], cwd: str | None = None) -> str | None:
-    """Redo a two-parent merge locally and compare it with the real one:
-    "clean"    = git merges the parents by itself into the same tree;
-    "resolved" = the parents conflict, so someone resolved it by hand;
-    "edited"   = no conflict, but the merge commit changes things anyway;
-    None       = can't tell (no local clone, objects unavailable, old git)."""
-    if len(parents) != 2:
-        return None
-
-    def git(*args):
-        try:
-            return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=120)
-        except (OSError, subprocess.TimeoutExpired):
-            return None
-
-    def have(x):
-        p = git("cat-file", "-e", f"{x}^{{commit}}")
-        return p is not None and p.returncode == 0
-    if not all(have(x) for x in (sha, *parents)):
-        git("fetch", "--quiet", "--no-tags", "origin", sha, *parents)
-        if not all(have(x) for x in (sha, *parents)):
-            return None
-    mt = git("merge-tree", "--write-tree", parents[0], parents[1])
-    if mt is None or mt.returncode not in (0, 1):
-        return None
-    if mt.returncode == 1:
-        return "resolved"
-    real = git("rev-parse", f"{sha}^{{tree}}")
-    if real is None or real.returncode != 0:
-        return None
-    return "clean" if mt.stdout.split()[0] == real.stdout.strip() else "edited"
-
-
-def make_merge_checker(repo: str):
-    """merge_check bound to the current directory, if it is a clone of `repo`."""
-    try:
-        p = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True, timeout=10)
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    url = (p.stdout or "").strip().lower().removesuffix(".git")
-    if p.returncode != 0 or not url.endswith(repo.lower()):
-        return None
-    cache: dict[str, str | None] = {}
-
-    def check(sha: str, parents: list[str]) -> str | None:
-        if sha not in cache:
-            cache[sha] = merge_check(sha, parents)
-        return cache[sha]
-    return check
 
 
 def commit_parents(c: dict) -> list[str]:
@@ -1033,63 +714,13 @@ def choose_method(meta: dict, rules: dict, preferred: str) -> tuple[str | None, 
 # ---------------------------------------------------------------------------
 
 
-def apply_cli_overrides(cfg: dict, a) -> dict:
-    cfg = dict(cfg)
-    if a.author:
-        cfg["author"] = a.author if a.author in ("me", "all") else [x.strip().lstrip("@") for x in a.author.split(",")]
-    for k in ("copilot", "update", "method"):
-        v = getattr(a, k, None)
-        if v:
-            cfg[k] = v
-    return cfg
-
-
-class UsageError(Exception):
-    pass
-
-
-def parse_heads(items) -> dict[int, str]:
-    """`N=SHA` pairs. Each argument may hold several pairs separated by spaces
-    or commas: zsh doesn't split an unquoted $HEADS, so `--approved-heads
-    $HEADS` arrives as ONE argument there. Anything malformed is an error,
-    never silently ignored: a skipped check is worse than a failed command."""
-    out: dict[int, str] = {}
-    for it in items or []:
-        for tok in re.split(r"[\s,]+", it.strip()):
-            if not tok:
-                continue
-            n, eq, sha = tok.partition("=")
-            n = n.strip().lstrip("#")
-            if not eq or not n.isdigit() or not re.fullmatch(r"[0-9a-fA-F]{4,40}", sha.strip()):
-                raise UsageError(f"--approved-heads: bad entry {tok!r}, expected N=SHA (hex)")
-            out[int(n)] = sha.strip().lower()
-    return out
-
-
-def parse_confirmed(items) -> dict[int, str]:
-    """`N=REVIEW_ID` pairs: the Copilot review the user confirmed for PR N
-    (review_id from the status JSON), so a later review isn't confirmed by it."""
-    out: dict[int, str] = {}
-    for it in items or []:
-        for tok in re.split(r"[\s,]+", str(it).strip()):
-            if not tok:
-                continue
-            n, eq, rid = tok.partition("=")
-            n = n.strip().lstrip("#")
-            if not eq or not n.isdigit() or not rid.strip():
-                raise UsageError(f"--confirmed: bad entry {tok!r}, expected N=REVIEW_ID (review_id from the status"
-                                 " JSON), so a newer Copilot review isn't confirmed by mistake")
-            out[int(n)] = rid.strip()
-    return out
-
-
 def cmd_status(a) -> int:
     # Validate everything before any network call.
     if getattr(a, "approved_heads", None) == []:
         raise UsageError("--approved-heads given without values: pass N=SHA for every approved PR, or omit it")
     approved = parse_heads(getattr(a, "approved_heads", None))
     confirmed = parse_confirmed(getattr(a, "confirmed", None))
-    repo = a.repo or current_repo()
+    repo = a.repo or github.current_repo()
     cfg = apply_cli_overrides(load_config(repo), a)
     # Local clone of this repo: lets the script redo merges of the base to
     # tell clean ones from conflicts resolved by hand (GitHub's API can't).
@@ -1135,7 +766,7 @@ def cmd_status(a) -> int:
             continue
         if (r["head_sha"] or "").lower().startswith(want):
             continue
-        ok, cmp_ = rest(f"repos/{repo}/compare/{want}...{r['head_sha']}")
+        ok, cmp_ = github.rest(f"repos/{repo}/compare/{want}...{r['head_sha']}")
         if ok and isinstance(cmp_, dict):
             change = classify_head_change(cmp_, base, in_base=base_membership(repo, base, want),
                                           merge_checker=cfg.get("_merge_checker"))
@@ -1151,7 +782,7 @@ def cmd_status(a) -> int:
     if a.pr:  # --pr fetched only some PRs: stacked ones are among the others
         try:
             bases = open_pr_bases(repo)
-        except GhError:
+        except github.GhError:
             pass
     for n, b in bases:
         by_base.setdefault(b or "", []).append(n)
@@ -1435,17 +1066,8 @@ def print_brief(out: dict) -> None:
         print("\nReply to go ahead.")
 
 
-def fetch_one(repo: str, number: int) -> dict:
-    owner, name = repo.split("/", 1)
-    d = graphql(ONE_PR_QUERY, owner=owner, name=name, number=number)
-    pr = d["repository"].get("pullRequest")
-    if not pr:
-        raise GhError(f"PR #{number} not found in {repo}")
-    return pr
-
-
 def cmd_wait_checks(a) -> int:
-    repo = a.repo or current_repo()
+    repo = a.repo or github.current_repo()
     deadline = time.time() + a.timeout_sec
     first_seen_new_head = None
     seen_head = None
@@ -1485,7 +1107,7 @@ def cmd_wait_checks(a) -> int:
 
 
 def cmd_wait_merged(a) -> int:
-    repo = a.repo or current_repo()
+    repo = a.repo or github.current_repo()
     deadline = time.time() + a.timeout_sec
     while True:
         pr = fetch_one(repo, a.pr[0])
@@ -1548,7 +1170,7 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     try:
         return a.fn(a)
-    except (GhError, UsageError) as e:
+    except (github.GhError, UsageError) as e:
         print(json.dumps({"error": str(e)}))
         return 3
 
