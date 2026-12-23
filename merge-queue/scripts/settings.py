@@ -10,7 +10,7 @@ from typing import Any
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(SKILL_DIR, "config", "repos.json")
 
-# The settings with a fixed list of values, which are also the choices of their flags.
+# The values of the settings that a flag can set to one of a few.
 CHOICES = {
     "copilot": ("auto", "required", "off"),
     "update": ("merge", "rebase", "none"),

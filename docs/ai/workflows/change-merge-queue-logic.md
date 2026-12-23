@@ -14,7 +14,7 @@ changes what the skill merges: ask Antonio first ([`governance.md`](../governanc
    ([`settings.py`](../../../merge-queue/scripts/settings.py)), with a comment on why it exists, and in
    the table of [`references/help.md`](../../../merge-queue/references/help.md), the one list of keys
    people read. A test compares the two.
-4. A new flag goes in `main()` of `mq.py` with its `help`, and in the flag table of
+4. A new flag goes in `_parser()` of `mq.py` with its `help`, and in the flag table of
    [`merge-queue/SKILL.md`](../../../merge-queue/SKILL.md) and the examples of its help page when
    users say it.
 5. Update the gate's explanation in `SKILL.md` (section 3) so it matches what the script now does.
