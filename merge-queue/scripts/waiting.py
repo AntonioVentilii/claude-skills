@@ -13,7 +13,7 @@ from checks import checks_summary
 from pull_requests import fetch_one
 from rules import fetch_rules
 
-# Exit codes, as the docstring of mq.py lists them.
+# Exit codes of the script, explained in the docstring of mq.py.
 DONE, FAILED, PENDING, ERROR = 0, 1, 2, 3
 # Late workflows get this long to register after the first ones are green.
 MAX_GREEN_SETTLE_SEC = 30

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import time
 from typing import Any
 
@@ -11,7 +10,7 @@ import github
 from arguments import UsageError, parse_confirmed, parse_heads
 from commits import MergeChecker, base_membership, behind_by, make_merge_checker
 from copilot import repo_uses_copilot
-from gates import ACTIONABLE, evaluate_pr
+from gates import ACTIONABLE, evaluate_pr, exclusion
 from heads import apply_head_change, classify_head_change
 from pull_requests import fetch_one, fetch_repo, open_pr_bases
 from relations import note_dependents, note_overlaps
@@ -37,8 +36,8 @@ def _settle_mergeability(repo: str, base: str, prs: list[dict[str, Any]]) -> lis
 
 
 def _judge(repo: str, prs: list[dict[str, Any]], ctx: dict[str, Any]) -> list[dict[str, Any]]:
-    """Judged once without knowing who is behind, to ask only about PRs still in play."""
-    in_play = [pr for pr in prs if evaluate_pr(pr, ctx)["next"] != "excluded"]
+    """Only the PRs that belong to the queue cost a call to learn how far behind they are."""
+    in_play = [pr for pr in prs if not exclusion(pr, ctx)]
     behind = {pr["number"]: behind_by(repo, ctx["base"], pr["headRefOid"]) for pr in in_play}
     return [evaluate_pr(pr, {**ctx, "behind": behind}) for pr in prs]
 
@@ -75,12 +74,16 @@ def _check_heads(queue: list[dict[str, Any]], approved: dict[int, str], ctx: dic
     return [r["number"] for r in unchecked]
 
 
-def _all_bases(repo: str, prs: list[dict[str, Any]], *, only_some: bool) -> list[tuple[int, str | None]]:
-    """The base of every open PR: with --pr, stacked ones are among those not read."""
-    if only_some:
-        with contextlib.suppress(github.GhError):
-            return list(open_pr_bases(repo))
-    return [(pr["number"], pr.get("baseRefName")) for pr in prs]
+def _bases(prs: list[dict[str, Any]]) -> list[tuple[int, str]]:
+    return [(pr["number"], pr["baseRefName"]) for pr in prs]
+
+
+def _every_base(repo: str, prs: list[dict[str, Any]]) -> list[tuple[int, str]]:
+    """With --pr, stacked PRs are among those not read: ask for all of them."""
+    try:
+        return open_pr_bases(repo)
+    except github.GhError:
+        return _bases(prs)
 
 
 def _notes(repo: str, meta: dict[str, Any], ctx: dict[str, Any], method_note: str, unchecked: list[int]) -> list[str]:
@@ -99,7 +102,7 @@ def _notes(repo: str, meta: dict[str, Any], ctx: dict[str, Any], method_note: st
             "this branch has a native GitHub merge queue: `gh pr merge --auto` will enqueue instead of merging",
         ),
         (
-            ctx["cfg"].get("auto_merge") and not meta.get("autoMergeAllowed"),
+            ctx["cfg"]["auto_merge"] and not meta.get("autoMergeAllowed"),
             "auto_merge is on in the config but not available in this repo: merging directly",
         ),
     ]
@@ -118,8 +121,8 @@ def read_status(a: argparse.Namespace) -> dict[str, Any]:
     base = (meta.get("defaultBranchRef") or {}).get("name") or "main"
     rules = fetch_rules(repo, base)
     prs = _settle_mergeability(repo, base, prs)
-    detects = cfg.get("copilot") == "auto"
-    method, method_note = choose_method(meta, rules, cfg.get("method", "squash"))
+    detects = cfg["copilot"] == "auto"
+    method, method_note = choose_method(meta, rules, cfg["method"])
     ctx = {
         "cfg": cfg,
         "viewer": viewer,
@@ -138,7 +141,7 @@ def read_status(a: argparse.Namespace) -> dict[str, Any]:
         results.sort(key=lambda r: r["number"])
     queue = [r for r in results if r["next"] != "excluded"]
     unchecked = _check_heads(queue, approved, ctx, repo)
-    note_dependents(queue, _all_bases(repo, prs, only_some=bool(a.pr)), base)
+    note_dependents(queue, _every_base(repo, prs) if a.pr else _bases(prs), base)
     note_overlaps(queue, prs)
     if not method:
         _stop(queue, "no merge method is allowed by the repo settings and branch rules")
@@ -149,13 +152,13 @@ def read_status(a: argparse.Namespace) -> dict[str, Any]:
         "private": meta.get("isPrivate"),
         "permission": meta.get("viewerPermission"),
         "auto_merge_allowed": meta.get("autoMergeAllowed"),
-        "merge_mode": "auto" if cfg.get("auto_merge") and meta.get("autoMergeAllowed") else "direct",
+        "merge_mode": "auto" if cfg["auto_merge"] and meta.get("autoMergeAllowed") else "direct",
         "delete_branch_on_merge": meta.get("deleteBranchOnMerge"),
         "merge_method": method,
         "merge_method_note": method_note,
-        "copilot_mode": cfg.get("copilot"),
+        "copilot_mode": cfg["copilot"],
         "repo_uses_copilot": ctx["repo_uses_copilot"] if detects else None,
-        "config": {k: cfg.get(k) for k in SHOWN_SETTINGS},
+        "config": {k: cfg[k] for k in SHOWN_SETTINGS},
         "rules": rules,
         "notes": _notes(repo, meta, ctx, method_note, unchecked),
         "queue": queue,

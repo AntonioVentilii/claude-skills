@@ -7,12 +7,13 @@ Subcommands
   status        Evaluate every open PR (or --pr N ...) against the queue gates
                 and print the ordered queue with the next action for each PR.
   wait-checks   Block until the PR's head commit has a terminal CI result.
-  wait-merged   Block until the PR is merged (after arming auto-merge).
+  wait-merged   Block until the PR is merged.
   changes       What changed among ALL open PRs since the briefing (heads
                 moved, PRs that appeared, PRs closed or merged).
 
 Exit codes
-  status:       0 always (unless gh/repo errors -> 3)
+  status:       0, 3 error
+  changes:      0, 3 error
   wait-checks:  0 success or no CI, 1 failure, 2 still pending at timeout, 3 error
   wait-merged:  0 merged, 2 not merged at timeout, 3 error
 """
@@ -32,7 +33,7 @@ from heads import diff_heads
 from pull_requests import open_prs
 from status import read_status
 from table import table_lines
-from waiting import wait_checks, wait_merged
+from waiting import ERROR, wait_checks, wait_merged
 
 CHECK_FAIL = {"FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE", "ERROR"}
 
@@ -124,7 +125,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         code: int = a.fn(a)
     except (github.GhError, UsageError) as e:
         print(json.dumps({"error": str(e)}))
-        return 3
+        return ERROR
     return code
 
 

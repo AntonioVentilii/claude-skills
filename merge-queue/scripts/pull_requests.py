@@ -20,15 +20,15 @@ autoMergeRequest { mergeMethod enabledAt }
 reviewRequests(first: 20) { nodes { requestedReviewer { __typename ... on Actor { login } ... on Team { slug } } } }
 reviews(last: 100) { totalCount nodes { id url author { login __typename } state body submittedAt commit { oid } } }
 comments(last: 100) { nodes { url author { login __typename } createdAt } }
-reviewThreads(first: 100) { totalCount nodes { isResolved isOutdated
+reviewThreads(first: 100) { totalCount nodes { isResolved
   comments(first: 30) { nodes { url author { login __typename } createdAt pullRequestReview { id } } } } }
-prCommits: commits(first: 100) { totalCount nodes { commit { oid messageHeadline
+prCommits: commits(first: 100) { totalCount nodes { commit { oid
   parents(first: 2) { totalCount nodes { oid } }
   associatedPullRequests(first: 5) { totalCount nodes { number merged } } } } }
 commits(last: 1) { nodes { commit { oid statusCheckRollup { state contexts(first: 100) { totalCount nodes {
   __typename
-  ... on CheckRun { name status conclusion detailsUrl }
-  ... on StatusContext { context state targetUrl }
+  ... on CheckRun { name status conclusion }
+  ... on StatusContext { context state }
 } } } } } }
 """
 
