@@ -320,9 +320,9 @@ class FieldTest(unittest.TestCase):
         a = argparse.Namespace(repo="o/r", pr=pr_args, author=None, copilot=None, update=None, method=None,
                                confirmed=None, format=fmt, approved_heads=approved_heads)
         buf = io.StringIO()
-        bases = open_bases if open_bases is not None else [(p_["number"], p_.get("baseRefName")) for p_ in prs]
+        bases = [{"number": n, "baseRefName": b} for n, b in open_bases] if open_bases is not None else prs
         with mock.patch.object(status, "fetch_repo", return_value=(meta, prs, "antonio")), \
-                mock.patch.object(status, "open_pr_bases", return_value=bases), \
+                mock.patch.object(status, "open_prs", return_value=bases), \
                 mock.patch.object(status, "make_merge_checker", return_value=merge_checker), \
                 mock.patch.object(github, "rest", side_effect=fake_rest), \
                 mock.patch.object(status, "repo_uses_copilot", return_value=True), \

@@ -10,7 +10,7 @@ from typing import Any
 from approvals import eval_approvals
 from checks import checks_summary
 from connections import is_merge, login, nodes, truncated
-from copilot import eval_copilot, is_copilot
+from copilot import BLOCKING, eval_copilot, is_copilot, unseen_by_copilot
 
 # What a PR that can still be merged by this run has as `next`.
 ACTIONABLE = ("merge", "wait_checks", "update", "confirm")
@@ -106,17 +106,6 @@ def _held(pr: dict[str, Any], cfg: dict[str, Any]) -> Iterator[str]:
         yield "draft (not ready for review)"
 
 
-def unseen_by_copilot(after_review: dict[str, Any]) -> Iterator[str]:
-    own = (after_review.get("commits") or 0) - (after_review.get("merges") or 0)
-    if own > 0:
-        yield f"{own} new commit(s) since the Copilot review: code Copilot hasn't seen"
-    if after_review.get("hand_merges"):
-        yield (
-            f"{after_review['hand_merges']} merge(s) of the base with conflicts resolved by hand since the Copilot"
-            " review: code Copilot hasn't seen"
-        )
-
-
 def _open_conversations(pr: dict[str, Any]) -> str | None:
     """Unresolved threads that Copilot did not start: its own are its gate's."""
     first = [
@@ -147,7 +136,7 @@ def _run_gates(pr: dict[str, Any], ctx: dict[str, Any], res: dict[str, Any]) -> 
         warnings.append("more than 100 reviews: only the latest 100 were read (GitHub's review decision still applies)")
     gates["ready"] = {"ok": not pr.get("isDraft"), "detail": "draft" if pr.get("isDraft") else "ready for review"}
     gates["copilot"] = copilot = eval_copilot(pr, ctx)
-    if copilot["status"] in ("pending", "missing", "unhandled"):
+    if copilot["status"] in BLOCKING:
         blockers.append("Copilot: " + copilot["detail"])
     warnings += unseen_by_copilot(copilot.get("after_review") or {})
     gates["approvals"] = approvals = eval_approvals(pr, rules)
