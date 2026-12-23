@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 from context import commits, github
@@ -70,6 +71,31 @@ class BaseHistory(unittest.TestCase):
             self.assertFalse(in_base("own"))
             self.assertFalse(in_base("own"))  # cached
         self.assertEqual(len(calls), 2)
+
+    def test_behind_by_is_none_when_the_compare_fails(self) -> None:
+        with mock.patch.object(github, "rest", return_value=(True, {"behind_by": 3})):
+            self.assertEqual(commits.behind_by("o/r", "main", "abc"), 3)
+        with mock.patch.object(github, "rest", return_value=(False, "HTTP 502")):
+            self.assertIsNone(commits.behind_by("o/r", "main", "abc"))
+
+
+class Checker(unittest.TestCase):
+    def checker(self, url: str, code: int = 0) -> Any:
+        remote = subprocess.CompletedProcess(["git"], code, url + "\n", "")
+        with mock.patch.object(subprocess, "run", return_value=remote):
+            return commits.make_merge_checker("Owner/Repo")
+
+    def test_only_inside_a_clone_of_the_repository(self) -> None:
+        for url in ("git@github.com:owner/repo.git", "https://github.com/Owner/Repo"):
+            self.assertIsNotNone(self.checker(url), url)
+        self.assertIsNone(self.checker("https://github.com/owner/other"))
+        self.assertIsNone(self.checker("", code=2))
+
+    def test_each_merge_is_redone_once(self) -> None:
+        check = self.checker("https://github.com/owner/repo")
+        with mock.patch.object(commits, "merge_check", return_value="clean") as redo:
+            self.assertEqual([check("m", ["a", "b"]), check("m", ["a", "b"])], ["clean", "clean"])
+        redo.assert_called_once()
 
 
 class MergeCheck(unittest.TestCase):

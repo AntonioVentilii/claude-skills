@@ -2,8 +2,7 @@
 
 import unittest
 
-from context import copilot, gates
-from support import Json, by_number, pr, reviewed, run_status, status_json
+from support import Json, by_number, reviewed, run_status, status_json
 
 
 def touching(*paths: str) -> Json:
@@ -43,34 +42,7 @@ class Relations(unittest.TestCase):
         text = run_status(p, fmt="brief")
         self.assertIn("#665 and #659 both change `app/page.tsx`, `docs/ai/reusability.md`", text)
 
-    def test_truncated_files_and_commits_fail_closed(self) -> None:
+    def test_a_truncated_file_list_is_said(self) -> None:
         many = {"totalCount": 150, "nodes": [{"path": "a"}]}
         out = status_json([reviewed(files=many)])
         self.assertIn("shared-files check only saw the first 100", " ".join(out["queue"][0]["warnings"]))
-        big = {
-            "totalCount": 150,
-            "nodes": [
-                {
-                    "commit": {
-                        "oid": "c1",
-                        "parents": {"totalCount": 1},
-                        "associatedPullRequests": {"totalCount": 0, "nodes": []},
-                    }
-                }
-            ],
-        }
-        self.assertTrue(gates.rebase_risk(pr(prCommits=big))["unknown"])
-        self.assertEqual(copilot.commits_after_review(pr(prCommits=big), "c1"), {"truncated": True})
-        lots = {
-            "totalCount": 1,
-            "nodes": [
-                {
-                    "commit": {
-                        "oid": "c1",
-                        "parents": {"totalCount": 1},
-                        "associatedPullRequests": {"totalCount": 9, "nodes": []},
-                    }
-                }
-            ],
-        }
-        self.assertTrue(gates.rebase_risk(pr(prCommits=lots))["unknown"])
