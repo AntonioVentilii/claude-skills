@@ -27,9 +27,9 @@ let CI prove it, merge it, move on. A PR that fails a gate is skipped, not fixed
 The user sees a briefing before anything happens and a report at the end.
 
 The heavy lifting (reading the GraphQL state, judging each gate, waiting on CI)
-is done by `scripts/mq.py` (stdlib Python + an authenticated `gh`). Run it rather
-than judging gates by eye: the rules below are encoded there and unit-tested.
-`SKILL` below means this skill's directory.
+is done by `SKILL/scripts/mq.py` (stdlib Python + an authenticated `gh`), where
+`SKILL` means this skill's directory. Run it rather than judging gates by eye: the
+rules below are encoded there and unit-tested.
 
 ## Help
 
@@ -52,7 +52,7 @@ then whatever the user said overrides them. Map their words to flags:
 | "don't update" / "update with rebase" | `--update none\|rebase` | `merge`: GitHub's **Update branch** button with its default, *Update with merge commit* |
 | "merge commit" / "rebase merge" | `--method merge\|rebase` | `squash` (falls back to what the repo allows) |
 | "dry run" / "just check" / "report only" | none: stop after the briefing | off |
-| "help" / "aiuto" / "?" | none: show `references/help.md` and stop | off |
+| "help" / "aiuto" / "?" | none: show `SKILL/references/help.md` and stop | off |
 
 Explicit PR numbers skip the author filter, but nothing else: release PRs and
 PRs that don't target the default branch stay out.
@@ -76,7 +76,7 @@ hand: GitHub's API can't show that. Outside a clone it says so in `notes`, and
 those merges count as clean.
 
 If `gh` is missing or unauthenticated (e.g. a cloud session that only has the
-GitHub MCP tools), follow `references/mcp-fallback.md` instead of the script.
+GitHub MCP tools), follow `SKILL/references/mcp-fallback.md` instead of the script.
 
 ## 2. Briefing, then wait for the go-ahead
 
@@ -179,8 +179,8 @@ In order, for each PR. Any failure → `next: skip` with the reason in `blockers
    - No verdict (older format): every Copilot thread resolved.
 4. **Approvals.** If branch rules require reviews and they're missing
    (`reviewDecision: REVIEW_REQUIRED`), skip and say how many are needed and
-   whether code owners must approve. An outstanding *changes requested* from a
-   human blocks too, even if no rule enforces it. Unresolved non-Copilot
+   whether code owners must approve. An outstanding *changes requested* from
+   anyone but Copilot blocks too, even if no rule enforces it. Unresolved non-Copilot
    threads block only when the rules require conversation resolution;
    otherwise they become a warning. Branch rules the script doesn't model
    (e.g. `code_quality`, extra-approval or stale-review parameters) are listed
