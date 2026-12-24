@@ -176,7 +176,7 @@ def who_is_me(author: str | list[str], viewer: str) -> str | list[str]:
 
 def apply_cli_overrides(cfg: dict[str, Any], a: argparse.Namespace) -> dict[str, Any]:
     cfg = dict(cfg)
-    if a.author:
+    if a.author is not None:
         cfg["author"] = _author(a.author)
     for k in CHOICES:
         v = getattr(a, k, None)

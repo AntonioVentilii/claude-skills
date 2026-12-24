@@ -67,8 +67,9 @@ class Author(unittest.TestCase):
     def test_the_flag(self) -> None:
         self.assertEqual((self.read("me"), self.read("@bob, all")), ("me", "all"))
         self.assertEqual(self.read("me,@bob,"), ["antonio", "bob"])
-        with self.assertRaises(arguments.UsageError):
-            self.read(" , ")
+        for empty in ("", " , "):
+            with self.assertRaises(arguments.UsageError, msg=repr(empty)):
+                self.read(empty)
 
 
 class Help(unittest.TestCase):

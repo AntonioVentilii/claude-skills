@@ -27,7 +27,7 @@ from collections.abc import Sequence
 from typing import Any, NoReturn
 
 import github
-from arguments import UsageError, parse_heads
+from arguments import UsageError, commit_sha, parse_heads, repo_name
 from briefing import brief_lines
 from heads import diff_heads
 from pull_requests import open_prs
@@ -83,7 +83,7 @@ def _parser() -> argparse.ArgumentParser:
     p = _Parser(prog="mq.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     on_repo = _Parser(add_help=False)
-    on_repo.add_argument("--repo", help="owner/repo; the one of the current clone when left out")
+    on_repo.add_argument("--repo", type=repo_name, help="owner/repo; the one of the current clone when left out")
 
     s = sub.add_parser("status", parents=[on_repo], help="every open PR judged, and what to do with each next")
     s.add_argument("--pr", nargs="+", metavar="N", help="only these PRs, in this order (author filter ignored)")
@@ -120,7 +120,7 @@ def _parser() -> argparse.ArgumentParser:
 
     w = sub.add_parser("wait-checks", parents=[on_repo], help="wait for the CI of a PR's head commit")
     _add_wait(w, timeout=540, interval=20)
-    w.add_argument("--not-sha", help="wait until the head is no longer this sha (after an update)")
+    w.add_argument("--not-sha", type=commit_sha, help="wait until the head is no longer this sha (after an update)")
     w.add_argument("--settle-sec", type=int, default=90, help="how long without any check means there is no CI")
     w.set_defaults(fn=cmd_wait_checks)
 
