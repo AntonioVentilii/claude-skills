@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 from collections.abc import Callable
 
@@ -88,9 +89,8 @@ def make_merge_checker(repo: str) -> MergeChecker | None:
     p = _git("remote", "get-url", "origin", timeout=10)
     if p is None or p.returncode != 0:
         return None
-    # A remote ends in host/owner/repo, or in host:owner/repo.
-    remote = p.stdout.strip().lower().removesuffix(".git").replace(":", "/")
-    if not remote.endswith("/" + repo.lower()):
+    url = p.stdout.strip().lower().removesuffix("/").removesuffix(".git")
+    if re.split(r"[/:]", url)[-2:] != repo.lower().split("/"):
         return None
     cache: dict[str, str | None] = {}
 
