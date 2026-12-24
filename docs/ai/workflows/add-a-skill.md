@@ -13,7 +13,7 @@ Ask Antonio first: a new skill is a new top-level folder (rule 7).
 5. Move detail needed at one step only into `references/`, templates the user copies into `assets/`,
    and logic that must decide the same way every time into `scripts/` with tests in `tests/`
    ([`structure.md`](../structure.md)).
-6. In the root [`README.md`](../../../README.md), add the skill to the list and its `ln -s` line to
+6. In the root [`README.md`](../../../README.md), add the skill to the list and its `ln -sfn` line to
    the install block. Add it to the layout in [`AGENTS.md`](../../../AGENTS.md) and to
    [`structure.md`](../structure.md) and [`reusability.md`](../reusability.md).
 7. Run the local gates in [`pr-and-ci.md`](../pr-and-ci.md) and open the pull request.
