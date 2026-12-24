@@ -2,18 +2,16 @@
 name: prototype-to-app-port
 description: >-
   Methodology for porting a design prototype (or a new prototype VERSION) into a
-  production codebase with high fidelity: replicating styles, layout, spacing,
-  copy, animations, flows, and states 1:1. Use this whenever the user wants to
+  production codebase with high fidelity: styles, layout, spacing, copy,
+  animations, flows, and states 1:1. Use this whenever the user wants to
   "port a prototype/design into the app", do a "design-to-code migration",
   "replicate this prototype 1:1", "bring the new version (vX.Y) over", port a
   Figma/HTML/JSX mockup into a real framework, or run a large fidelity-driven
-  migration as a series of parallel atomic PRs reviewed by a bot. It covers
-  diff-first DELTA ports between prototype versions, orchestrating parallel
-  background sub-agents in git worktrees, the ready-for-review → bot-review →
-  reply-AND-resolve loop, a decision protocol (prototype is the point of truth,
-  ask only on real decisions), a durable living tracker, per-project guardrails,
-  and the field-QA fidelity loop. Reach for this even when the user only says
-  "make our app match the new design" without naming a process.
+  migration as a series of parallel atomic PRs reviewed by a bot. Covers
+  diff-first DELTA ports, parallel background sub-agents in git worktrees, the
+  bot-review → reply-AND-resolve loop, when to ask and when to decide, a living
+  tracker, per-project guardrails, and field QA. Reach for this even when the
+  user only says "make our app match the new design" without naming a process.
   "/prototype-to-app-port help", "prototype-to-app-port help" or "come si usa
   prototype-to-app-port" shows usage with examples.
 ---
