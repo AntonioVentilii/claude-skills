@@ -20,6 +20,8 @@ CHOICES = {
     "method": ("squash", "merge", "rebase"),
     "rebase_fallback": ("merge", "skip"),
 }
+# The names an entry of the config file may have, besides the notes.
+ENTRY = r"\*|[\w.-]+/(\*|[\w.-]+)"
 # The settings whose texts are regular expressions.
 PATTERNS = ("exclude_title_patterns", "titles")
 DEFAULTS: dict[str, Any] = {
@@ -137,33 +139,41 @@ def _check(where: str, entry: Any, known: dict[str, Any]) -> None:
 
 
 def _entries(path: str) -> dict[str, Any]:
+    """The entries by name, in lower case: GitHub's names ignore it."""
     try:
         with open(path, encoding="utf-8") as f:
-            entries = json.load(f).get("repos") or {}
+            config = json.load(f)
     except FileNotFoundError:
         return {}
-    except (ValueError, AttributeError) as e:
-        raise UsageError(f"{path}: not a JSON object ({e})") from e
-    if not isinstance(entries, dict):
-        raise UsageError(f"{path}: `repos` must be an object")
-    return entries
+    except ValueError as e:
+        raise UsageError(f"{path}: not JSON ({e})") from e
+    if not isinstance(config, dict) or not isinstance(config.get("repos", {}), dict):
+        raise UsageError(f"{path}: expected an object, with the settings of each repository under `repos`")
+    entries: dict[str, Any] = config.get("repos", {})
+    stray = [key for key in config if key != "repos" and not key.startswith("_")]
+    stray += [name for name in entries if not re.fullmatch(ENTRY, name) and not name.startswith("_")]
+    if stray:
+        raise UsageError(f'{path}: `{stray[0]}` is not `repos`, or in it "*", "owner/*" or "owner/repo"')
+    return {name.lower(): entry for name, entry in entries.items()}
 
 
 def load_config(repo: str, path: str = CONFIG_PATH) -> dict[str, Any]:
     """The settings of `repo`: the most specific entry of the config file wins."""
     entries = _entries(path)
     cfg = DEFAULTS
-    for key in ("*", f"{repo.split('/')[0]}/*", repo):
+    for key in ("*", f"{repo.split('/')[0]}/*".lower(), repo.lower()):
         entry = entries.get(key) or {}
         _check(f"{path}: {key}", entry, DEFAULTS)
         cfg = deep_merge(cfg, entry)
-    return cfg
+    return {**cfg, "author": _author(cfg["author"], "author")}
 
 
-def _author(flag: str) -> str | list[str]:
-    names = [name for name in (x.strip().lstrip("@") for x in flag.split(",")) if name]
+def _author(wanted: str | list[str], where: str) -> str | list[str]:
+    """`me`, `all` or a list of logins, however the flag or the config file writes them."""
+    texts = wanted.split(",") if isinstance(wanted, str) else wanted
+    names = [name for name in (x.strip().lstrip("@") for x in texts) if name]
     if not names:
-        raise UsageError("--author: pass me, all, or logins separated by commas")
+        raise UsageError(f"{where}: expected me, all, or logins")
     if "all" in names:
         return "all"
     return "me" if names == ["me"] else names
@@ -177,7 +187,7 @@ def who_is_me(author: str | list[str], viewer: str) -> str | list[str]:
 def apply_cli_overrides(cfg: dict[str, Any], a: argparse.Namespace) -> dict[str, Any]:
     cfg = dict(cfg)
     if a.author is not None:
-        cfg["author"] = _author(a.author)
+        cfg["author"] = _author(a.author, "--author")
     for k in CHOICES:
         v = getattr(a, k, None)
         if v:
