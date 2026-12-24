@@ -31,8 +31,8 @@ with a recommendation, instead of deciding.
   - generated files;
   - whether the prototype may be named in code or PRs.
 
-  A profile already exists for `vici`. For any other repo,
-  it copies `project-profile-TEMPLATE.md` and fills it in with you once.
+  When the repo has no profile yet, it copies `project-profile-TEMPLATE.md` and
+  fills it in with you once.
 
 ## How a port runs
 

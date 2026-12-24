@@ -9,7 +9,7 @@ into `~/.claude/skills/` so Claude Code loads it locally.
 
 - **`prototype-to-app-port/`**: methodology for porting a design prototype (or a
   new prototype version) into a production codebase with high fidelity. Stack-
-  agnostic core + swappable per-project profiles (e.g. `project-profile-vici.md`).
+  agnostic core + swappable per-project profiles (`project-profile-<repo>.md`).
 - **`sapiens/`**: concise-but-complete communication mode. The middle ground
   between [caveman](https://github.com/JuliusBrussee/caveman) (too lossy) and
   default verbosity (too prolisso): keeps explanations, caveats, and findings
