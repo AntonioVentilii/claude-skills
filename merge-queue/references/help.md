@@ -59,7 +59,8 @@ At the end you get a report: what was merged, what was skipped and why, what to 
 Lasting preferences for a repo go in `merge-queue/config/repos.json` in the
 claude-skills clone (or just tell Claude "in this repo we never use Copilot"
 and it offers to save it). Where a row lists the values, the first is the
-default; the default lists are in `DEFAULTS`, in `merge-queue/scripts/settings.py`:
+default; the defaults of the lists and of the three parts of `release` are in
+`DEFAULTS`, in `merge-queue/scripts/settings.py`:
 
 | Key | Values | What it sets |
 |---|---|---|
