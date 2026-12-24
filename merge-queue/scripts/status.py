@@ -7,7 +7,7 @@ import time
 from typing import Any
 
 import github
-from arguments import UsageError, parse_confirmed, parse_heads
+from arguments import UsageError, parse_confirmed, parse_heads, parse_numbers
 from commits import MergeChecker, base_membership, behind_by, make_merge_checker
 from copilot import repo_uses_copilot
 from gates import ACTIONABLE, evaluate_pr, exclusion
@@ -15,7 +15,7 @@ from heads import apply_head_change, classify_head_change
 from pull_requests import fetch_one, fetch_repo, open_prs
 from relations import note_dependents, note_overlaps
 from rules import choose_method, fetch_rules
-from settings import apply_cli_overrides, load_config
+from settings import apply_cli_overrides, load_config, who_is_me
 
 MERGEABLE_RETRIES = (2, 4, 6)  # seconds
 SHOWN_SETTINGS = ("author", "copilot", "update", "method", "wait_timeout_minutes", "auto_merge", "rebase_fallback")
@@ -107,12 +107,13 @@ def _notes(repo: str, meta: dict[str, Any], ctx: dict[str, Any], method_note: st
 
 def read_status(a: argparse.Namespace) -> dict[str, Any]:
     # Validate everything before any network call.
-    if a.approved_heads == []:
+    only, approved, confirmed = parse_numbers(a.pr), parse_heads(a.approved_heads), parse_confirmed(a.confirmed)
+    if a.approved_heads is not None and not approved:
         raise UsageError("--approved-heads given without values: pass N=SHA for every approved PR, or omit it")
-    approved, confirmed = parse_heads(a.approved_heads), parse_confirmed(a.confirmed)
     repo = a.repo or github.current_repo()
     cfg = apply_cli_overrides(load_config(repo), a)
-    meta, prs, viewer = fetch_repo(repo, a.pr)
+    meta, prs, viewer = fetch_repo(repo, only)
+    cfg["author"] = who_is_me(cfg["author"], viewer)
     # Only PRs into the repository's default branch are ever queued (by design).
     base = (meta.get("defaultBranchRef") or {}).get("name") or "main"
     rules = fetch_rules(repo, base)
@@ -126,18 +127,18 @@ def read_status(a: argparse.Namespace) -> dict[str, Any]:
         "rules": rules,
         "repo_uses_copilot": detects and (bool(rules["copilot_review"]) or repo_uses_copilot(repo, prs)),
         "merge_method": method,
-        "explicit": bool(a.pr),
+        "explicit": bool(only),
         "confirmed": confirmed,
         # In a clone of this repo the script can redo merges of the base, to
         # tell clean ones from conflicts resolved by hand (GitHub's API can't).
         "merge_checker": make_merge_checker(repo),
     }
     results = _judge(repo, prs, ctx)
-    if not a.pr:
+    if not only:
         results.sort(key=lambda r: r["number"])
     queue = [r for r in results if r["next"] != "excluded"]
     unchecked = _check_heads(queue, approved, ctx, repo)
-    note_dependents(queue, _every_open(repo, prs) if a.pr else prs, base)
+    note_dependents(queue, _every_open(repo, prs) if only else prs, base)
     note_overlaps(queue, prs)
     if not method:
         _stop(queue, "no merge method is allowed by the repo settings and branch rules")

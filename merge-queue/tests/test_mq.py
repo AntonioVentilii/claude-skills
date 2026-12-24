@@ -8,6 +8,14 @@ from context import mq
 from support import run_main
 
 
+class Usage(unittest.TestCase):
+    def test_a_bad_command_is_not_mistaken_for_pending(self) -> None:
+        for bad in (["wait-checks"], ["wait-merged", "--pr", "x"], ["nope"], []):
+            code, printed = run_main(*bad)
+            self.assertEqual(code, 3, bad)
+            self.assertIn("mq.py", json.loads(printed)["error"])
+
+
 class Changes(unittest.TestCase):
     def test_changes_command(self) -> None:
         opened = [{"number": 599, "headRefOid": "f3e972c"}]

@@ -209,7 +209,13 @@ def run_status(prs: list[Json], fmt: str = "json", **answers: Any) -> str:
         **given.meta,
     }
     flags = dict.fromkeys(("author", "copilot", "update", "method", "confirmed"))
-    args = argparse.Namespace(repo="o/r", pr=given.only, format=fmt, approved_heads=given.approved_heads, **flags)
+    args = argparse.Namespace(
+        repo="o/r",
+        pr=given.only and [str(n) for n in given.only],
+        format=fmt,
+        approved_heads=given.approved_heads,
+        **flags,
+    )
     replaced = {
         "fetch_repo": (repo, prs, "antonio"),
         "open_prs": prs if given.open_prs is None else given.open_prs,

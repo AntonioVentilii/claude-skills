@@ -25,7 +25,8 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | | `merge_check(sha, parents, cwd)`, `make_merge_checker(repo)` | Redo a merge locally to tell a clean one from one edited by hand |
 | [`settings.py`](../../merge-queue/scripts/settings.py) | `DEFAULTS`, `CHOICES` | Built-in settings; the values of those a flag can set to one of a few |
 | | `load_config(repo, path)`, `deep_merge(a, b)`, `apply_cli_overrides(cfg, args)` | Settings for one repository, layered |
-| [`arguments.py`](../../merge-queue/scripts/arguments.py) | `parse_heads`, `parse_confirmed`, `UsageError` | The `N=value` pairs of the command line |
+| | `who_is_me(author, viewer)` | `me` in a list of authors, as the login it stands for |
+| [`arguments.py`](../../merge-queue/scripts/arguments.py) | `parse_numbers`, `parse_heads`, `parse_confirmed`, `repo_name`, `commit_sha`, `UsageError` | The repository, the commit, the PR numbers and the `N=value` pairs of the command line |
 | [`briefing.py`](../../merge-queue/scripts/briefing.py) | `brief_lines(out)` | The briefing as lines, one function per section |
 | | `why_text`, `plan_text`, `update_phrase` | The cells of the plan table |
 | | `COLOR` | Copilot verdict to its emoji |

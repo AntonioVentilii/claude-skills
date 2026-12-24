@@ -264,7 +264,10 @@ How to read each step:
   skip, naming the failing checks. Don't re-run them and don't fix them. If
   the time budget runs out (exit 2): skip with "CI still running after N min"
   (in `merge_mode: auto` only, arm auto-merge instead and record "auto-merge
-  armed, CI still running").
+  armed, CI still running"). Exit 3 with an `error`, from this or any other
+  command, says nothing about the PR: the command was wrong or GitHub didn't
+  answer. Fix the command or run it again once, and if it fails again skip the
+  PR with that error as the reason.
 - **c.** It must say `next: merge` again. Things that can change it: a Copilot
   re-review triggered by the update may have landed (yellow, new threads, or a
   new blue that needs asking → skip and report it), stale approvals may have
@@ -288,7 +291,8 @@ How to read each step:
   `mergeStateStatus` is `BEHIND`, the base moved under the merge: go back to a
   (same 3-cycle limit). Otherwise (e.g. a required check or review GitHub still
   enforces), record "not merged, waiting on <mergeStateStatus>" (or "armed" in
-  auto mode) and go on.
+  auto mode) and go on. Exit 3 with `result: closed` means someone closed the PR
+  without merging it: record that and go on.
 
 **Final sweep (once):** if anything merged and some **approved** PRs were
 skipped only for transient reasons (Copilot not arrived yet, CI still running,

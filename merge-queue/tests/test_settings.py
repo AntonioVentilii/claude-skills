@@ -1,12 +1,14 @@
 """The layers of the settings."""
 
+import argparse
 import json
 import re
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
-from context import settings
+from context import arguments, settings
 
 
 class Config(unittest.TestCase):
@@ -18,6 +20,19 @@ class Config(unittest.TestCase):
         path.write_text(json.dumps(repos), encoding="utf-8")
         cfg = settings.load_config("o/r", str(path))
         self.assertEqual((cfg["method"], cfg["copilot"], cfg["update"], cfg["author"]), ("merge", "off", "none", "me"))
+
+
+class Author(unittest.TestCase):
+    def read(self, flag: str) -> Any:
+        flags = argparse.Namespace(author=flag)
+        return settings.who_is_me(settings.apply_cli_overrides({}, flags)["author"], "antonio")
+
+    def test_the_flag(self) -> None:
+        self.assertEqual((self.read("me"), self.read("@bob, all")), ("me", "all"))
+        self.assertEqual(self.read("me,@bob,"), ["antonio", "bob"])
+        for empty in ("", " , "):
+            with self.assertRaises(arguments.UsageError, msg=repr(empty)):
+                self.read(empty)
 
 
 class Help(unittest.TestCase):

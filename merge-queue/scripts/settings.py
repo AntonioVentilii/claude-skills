@@ -7,6 +7,8 @@ import json
 import os
 from typing import Any
 
+from arguments import UsageError
+
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(SKILL_DIR, "config", "repos.json")
 
@@ -96,10 +98,24 @@ def load_config(repo: str, path: str = CONFIG_PATH) -> dict[str, Any]:
     return cfg
 
 
+def _author(flag: str) -> str | list[str]:
+    names = [name for name in (x.strip().lstrip("@") for x in flag.split(",")) if name]
+    if not names:
+        raise UsageError("--author: pass me, all, or logins separated by commas")
+    if "all" in names:
+        return "all"
+    return "me" if names == ["me"] else names
+
+
+def who_is_me(author: str | list[str], viewer: str) -> str | list[str]:
+    """`me` next to other logins stands for the viewer's own."""
+    return author if isinstance(author, str) else [viewer if name == "me" else name for name in author]
+
+
 def apply_cli_overrides(cfg: dict[str, Any], a: argparse.Namespace) -> dict[str, Any]:
     cfg = dict(cfg)
-    if a.author:
-        cfg["author"] = a.author if a.author in ("me", "all") else [x.strip().lstrip("@") for x in a.author.split(",")]
+    if a.author is not None:
+        cfg["author"] = _author(a.author)
     for k in CHOICES:
         v = getattr(a, k, None)
         if v:
