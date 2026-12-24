@@ -31,7 +31,7 @@ with a recommendation, instead of deciding.
   - generated files;
   - whether the prototype may be named in code or PRs.
 
-  Profiles already exist for `vici` and `control-panel`. For any other repo,
+  A profile already exists for `vici`. For any other repo,
   it copies `project-profile-TEMPLATE.md` and fills it in with you once.
 
 ## How a port runs
