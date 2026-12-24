@@ -57,6 +57,4 @@ end are named so nobody copies them.
 
 ## Anti-patterns (do not copy)
 
-- **The same settings described twice.** The `_doc` string in
-  [`config/repos.json`](../../merge-queue/config/repos.json) restates the keys and values that
-  `DEFAULTS` in `settings.py` already documents (rule 5).
+None known. When one turns up, name it here until it is fixed, so nobody copies it.

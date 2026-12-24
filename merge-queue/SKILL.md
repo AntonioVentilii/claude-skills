@@ -234,7 +234,7 @@ act on that fresh `next`:
 OLD=$(gh pr view N --json headRefOid -q .headRefOid)
 gh pr update-branch N                   # add --rebase only when update_method is "rebase"
 # b. wait for CI on the new head. One call waits up to ~9 min; repeat while it
-#    exits 2, until wait_timeout_minutes (config, default 45) is used up.
+#    exits 2, until wait_timeout_minutes (under `config` in the status JSON) is used up.
 python3 SKILL/scripts/mq.py wait-checks --pr N --not-sha $OLD --timeout-sec 540
 #    (no --not-sha when there was no update)
 # c. re-verify everything on the final head
@@ -381,15 +381,11 @@ the queue later.
 
 ## Configuration
 
-`SKILL/config/repos.json` holds per-repo defaults so the user doesn't repeat
-themselves: e.g. a repo without Copilot (`"copilot": "off"`), one that uses
-merge commits (`"method": "merge"`), one that doesn't need updating
-(`"update": "none"`), GitHub auto-merge instead of direct merges
-(`"auto_merge": true`, off by default), *Update with rebase* instead of GitHub's default
-merge commit (`"update": "rebase"`), and with it what to do when a rebase can't work
-(`"rebase_fallback": "merge"`, the default, or `"skip"`), extra release patterns, or bots whose comments are shown
-as candidate answers to a Copilot review (`addressing_bots`). When the user
-states a lasting preference for a repo ("in this repo we never use Copilot"),
-offer to save it there.
+`SKILL/config/repos.json` holds per-repo settings so the user doesn't repeat
+themselves, e.g. a repo without Copilot (`"copilot": "off"`) or one that uses
+merge commits (`"method": "merge"`). Every key, with its values and its
+default, is in the table under "Per-repo settings" in
+`SKILL/references/help.md`. When the user states a lasting preference for a
+repo ("in this repo we never use Copilot"), offer to save it there.
 
 Tests for the gate logic: `python3 -m unittest discover -s SKILL/tests`.

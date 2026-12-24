@@ -11,9 +11,9 @@ changes what the skill merges: ask Antonio first ([`governance.md`](../governanc
    the modules it imports). Keep `gh`
    calls in the I/O functions and pass their results in ([`patterns.md`](../patterns.md#scripts)).
 3. A new setting goes in `DEFAULTS`
-   ([`settings.py`](../../../merge-queue/scripts/settings.py)), with a comment on why it exists, and in the list of keys in the
-   `_doc` of [`config/repos.json`](../../../merge-queue/config/repos.json), which promises that every
-   `DEFAULTS` key can be set there.
+   ([`settings.py`](../../../merge-queue/scripts/settings.py)), with a comment on why it exists, and in
+   the table of [`references/help.md`](../../../merge-queue/references/help.md), the one list of keys
+   people read. A test compares the two.
 4. A new flag goes in `_parser()` of `mq.py` with its `help`, and in the flag table of
    [`merge-queue/SKILL.md`](../../../merge-queue/SKILL.md) and the examples of its help page when
    users say it.
