@@ -164,6 +164,11 @@ class Cells(unittest.TestCase):
         self.assertEqual(r["next"], "skip")
         self.assertEqual(briefing.why_text(r).count("none requested"), 1)
 
+    def test_no_question_about_a_pr_that_is_skipped_anyway(self) -> None:
+        text = run_status([{**BLUE_WITH_LATE_COMMIT, "mergeable": "CONFLICTING"}], fmt="brief")
+        self.assertNotIn("Need your answer", text)
+        self.assertNotIn("Answer the Copilot questions", text)
+
     def test_confirm_plan_skips_update_when_up_to_date(self) -> None:
         r = gates.evaluate_pr(BLUE_WITH_LATE_COMMIT, ctx(behind={655: 0}))
         self.assertEqual(r["next"], "confirm")

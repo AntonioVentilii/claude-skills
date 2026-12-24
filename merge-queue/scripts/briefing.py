@@ -273,7 +273,7 @@ def brief_lines(out: dict[str, Any]) -> Iterator[str]:
         yield f"No open PRs in {out['repo']}: nothing to do. Nothing will be changed."
         return
     yield from _plan_table(out)
-    asks = [r for r in queue if r["gates"]["copilot"]["status"] == "confirm"]
+    asks = [r for r in queue if r["next"] == "confirm"]
     yield from _questions(asks)
     yield from _rebase_risks(out)
     yield from _overlaps(queue)

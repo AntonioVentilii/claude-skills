@@ -66,12 +66,18 @@ def _add_protection(rules: dict[str, Any], protection: dict[str, Any]) -> None:
     rules["linear_history"] |= bool(part("required_linear_history").get("enabled"))
 
 
-def _read(path: str) -> Any:
+# How GitHub says that there is no classic protection. Any other refusal is about
+# who is asking: only an admin can read it.
+NO_PROTECTION = ("Branch not protected", "Upgrade to")
+
+
+def _read(path: str) -> tuple[Any, str]:
+    """(data, ""), or (None, what GitHub said) when there is nothing to see."""
     ok, data = github.rest(path)
     if ok:
-        return data
+        return data, ""
     if github.absent(str(data)):
-        return None
+        return None, str(data)
     raise github.GhError(f"can't read the rules of the base branch: {data}")
 
 
@@ -90,14 +96,16 @@ def fetch_rules(repo: str, base: str) -> dict[str, Any]:
         "merge_queue": False,
         "sources": [],
         "copilot_review": None,  # ruleset that has GitHub request Copilot reviews
+        "protection_hidden": False,  # classic protection may exist, but this user can't read it
         "other": [],  # rules GitHub enforces that the queue doesn't model itself
     }
-    rulesets = _read(f"repos/{repo}/rules/branches/{base}?per_page=100")
+    rulesets, _ = _read(f"repos/{repo}/rules/branches/{base}?per_page=100")
     if rulesets:
         rules["sources"].append("rulesets")
         for r in rulesets:
             _add_rule(rules, r.get("type"), r.get("parameters") or {})
-    protection = _read(f"repos/{repo}/branches/{base}/protection")
+    protection, said = _read(f"repos/{repo}/branches/{base}/protection")
+    rules["protection_hidden"] = bool(said) and not any(none in said for none in NO_PROTECTION)
     if protection:
         rules["sources"].append("branch-protection")
         _add_protection(rules, protection)
