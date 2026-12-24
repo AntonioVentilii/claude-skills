@@ -10,9 +10,15 @@ from typing import Any
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(SKILL_DIR, "config", "repos.json")
 
+# The values of the settings that a flag can set to one of a few.
+CHOICES = {
+    "copilot": ("auto", "required", "off"),
+    "update": ("merge", "rebase", "none"),
+    "method": ("squash", "merge", "rebase"),
+}
 DEFAULTS: dict[str, Any] = {
     "author": "me",  # "me" | "all" | ["login", ...]
-    "copilot": "auto",  # "auto" | "required" | "off"
+    "copilot": "auto",
     # How a PR behind the base is brought up to date, like GitHub's "Update
     # branch" button: "merge" = "Update with merge commit", the button's
     # default (gh pr update-branch N); "rebase" = "Update with rebase", opt-in
@@ -20,7 +26,7 @@ DEFAULTS: dict[str, Any] = {
     # button's method (the UI only remembers each user's last pick), so the
     # default follows GitHub's default.
     "update": "merge",
-    "method": "squash",  # "squash" | "merge" | "rebase"
+    "method": "squash",
     "exclude_labels": [
         "do-not-merge",
         "do not merge",
@@ -94,7 +100,7 @@ def apply_cli_overrides(cfg: dict[str, Any], a: argparse.Namespace) -> dict[str,
     cfg = dict(cfg)
     if a.author:
         cfg["author"] = a.author if a.author in ("me", "all") else [x.strip().lstrip("@") for x in a.author.split(",")]
-    for k in ("copilot", "update", "method"):
+    for k in CHOICES:
         v = getattr(a, k, None)
         if v:
             cfg[k] = v

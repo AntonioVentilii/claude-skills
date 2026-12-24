@@ -7,12 +7,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Iterator
 from typing import Any
 
+from copilot import BLOCKING, own_commits, unseen_by_copilot
+from gates import ACTIONABLE
+
 COLOR = {"green": "🟢", "blue": "🔵", "yellow": "🟡", "none": "no verdict"}
-# What a PR that can still be merged by this run has as `next`.
-ACTIONABLE = ("merge", "wait_checks", "update", "confirm")
 SHOWN_PATHS = 3
-# Said in the Copilot part of the Why column, so not repeated among the warnings.
-SAID_ONCE = ("resolved by hand", "since the Copilot review")
 
 
 def _refs(numbers: Iterable[int]) -> str:
@@ -33,18 +32,15 @@ def _checks_text(ck: dict[str, Any]) -> str:
 
 def why_text(r: dict[str, Any]) -> str:
     """Why column: always show the Copilot verdict and CI state, then problems."""
-    gates = r["gates"]
-    bits = []
-    cp = gates["copilot"]
-    if cp["status"] not in ("n/a", "pending", "missing", "unhandled"):  # those are already blockers
+    cp, behind = r["gates"]["copilot"], _behind(r)
+    bits, said = [], []
+    if cp["status"] != "n/a" and cp["status"] not in BLOCKING:  # a blocker says it already
         bits.append(f"Copilot {COLOR[cp['verdict']]} {cp['detail']}")
-    bits.append(_checks_text(gates["checks"]))
-    if _behind(r):
-        bits.append(f"behind by {_behind(r)} right now")
-    shown = " ".join(bits)
-    bits += r["blockers"]
-    bits += [w for w in r["warnings"] if not any(k in w and k in shown for k in SAID_ONCE)]
-    return "; ".join(bits) or "all gates pass"
+        said = list(unseen_by_copilot(cp.get("after_review") or {}))
+    bits.append(_checks_text(r["gates"]["checks"]))
+    if behind:
+        bits.append(f"behind by {behind} right now")
+    return "; ".join([*bits, *r["blockers"], *(w for w in r["warnings"] if w not in said)])
 
 
 def update_phrase(r: dict[str, Any], base: str) -> str:
@@ -197,8 +193,7 @@ def _plan_table(out: dict[str, Any]) -> Iterator[str]:
 
 
 def _unseen_commits(after_review: dict[str, Any]) -> Iterator[str]:
-    counted = {k: after_review.get(k) or 0 for k in ("commits", "merges", "hand_merges")}
-    new = counted["commits"] - counted["merges"] + counted["hand_merges"]
+    new = own_commits(after_review) + after_review.get("hand_merges", 0)
     if after_review.get("rewritten"):
         yield "  - **Note:** the reviewed commit is no longer in the PR: Copilot hasn't seen the code as it is now."
     elif new > 0:

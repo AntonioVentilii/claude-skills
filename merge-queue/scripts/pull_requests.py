@@ -94,10 +94,6 @@ def open_prs(repo: str) -> list[dict[str, Any]]:
         cursor = page["pageInfo"]["endCursor"]
 
 
-def open_pr_bases(repo: str) -> list[tuple[int, str]]:
-    return [(n["number"], n["baseRefName"]) for n in open_prs(repo)]
-
-
 def fetch_repo(repo: str, numbers: list[int] | None) -> tuple[dict[str, Any], list[dict[str, Any]], str]:
     """The repository, its open pull requests (or just `numbers`) and who is asking."""
     return _fetch_listed(repo, numbers) if numbers else _fetch_all_open(repo)

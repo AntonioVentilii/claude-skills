@@ -12,6 +12,9 @@ from checks import checks_summary
 from connections import is_merge, login, nodes, truncated
 from copilot import BLOCKING, eval_copilot, is_copilot, unseen_by_copilot
 
+# What a PR that can still be merged by this run has as `next`.
+ACTIONABLE = ("merge", "wait_checks", "update", "confirm")
+
 
 def _labels(pr: dict[str, Any]) -> set[str]:
     return {label["name"].lower() for label in nodes(pr.get("labels"))}

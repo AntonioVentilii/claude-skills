@@ -1,6 +1,5 @@
 {
   "lines": {
-    "merge-queue/scripts/mq.py": 307,
     "merge-queue/tests/test_mq.py": 1068
   },
   "dashes": {}

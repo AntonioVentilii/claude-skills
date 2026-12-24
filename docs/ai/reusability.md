@@ -19,18 +19,23 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | | `graphql(query, repo, **vars)` | One GraphQL call, typed variables, raises on `errors` |
 | | `rest(path)` | One REST GET, returns `(ok, data or message)` |
 | | `current_repo()` | `owner/repo` of the current clone |
-| [`pull_requests.py`](../../merge-queue/scripts/pull_requests.py) | `open_prs(repo)`, `open_pr_bases(repo)` | Every open pull request, few fields |
+| [`pull_requests.py`](../../merge-queue/scripts/pull_requests.py) | `open_prs(repo)` | Every open pull request, few fields |
 | | `fetch_repo(repo, numbers)`, `fetch_one(repo, n)` | Pull requests with every field the gates read (`PR_FIELDS`) |
 | [`commits.py`](../../merge-queue/scripts/commits.py) | `base_membership`, `in_history`, `behind_by` | Where a commit sits against the base |
 | | `merge_check(sha, parents, cwd)`, `make_merge_checker(repo)` | Redo a merge locally to tell a clean one from one edited by hand |
-| [`settings.py`](../../merge-queue/scripts/settings.py) | `DEFAULTS` | Built-in settings: author, copilot, update, method, hold labels, release patterns, bots, timeouts |
+| [`settings.py`](../../merge-queue/scripts/settings.py) | `DEFAULTS`, `CHOICES` | Built-in settings; the values of those a flag can set to one of a few |
 | | `load_config(repo, path)`, `deep_merge(a, b)`, `apply_cli_overrides(cfg, args)` | Settings for one repository, layered |
 | [`arguments.py`](../../merge-queue/scripts/arguments.py) | `parse_heads`, `parse_confirmed`, `UsageError` | The `N=value` pairs of the command line |
 | [`briefing.py`](../../merge-queue/scripts/briefing.py) | `brief_lines(out)` | The briefing as lines, one function per section |
 | | `why_text`, `plan_text`, `update_phrase` | The cells of the plan table |
-| | `ACTIONABLE`, `COLOR` | The `next` values that can still merge; Copilot verdict to its emoji |
+| | `COLOR` | Copilot verdict to its emoji |
 | [`table.py`](../../merge-queue/scripts/table.py) | `table_lines(out)` | The plain table of `--format table`, as lines |
+| [`status.py`](../../merge-queue/scripts/status.py) | `read_status(args)` | Everything `status` prints, as one JSON-ready dictionary |
+| [`relations.py`](../../merge-queue/scripts/relations.py) | `note_dependents`, `note_overlaps` | Stacked pull requests; pull requests touching the same files |
+| [`waiting.py`](../../merge-queue/scripts/waiting.py) | `wait_checks(args)`, `wait_merged(args)` | Poll until CI is settled, or the merge landed; a report and an exit code |
 | [`gates.py`](../../merge-queue/scripts/gates.py) | `evaluate_pr(pr, ctx)` | Every gate for one pull request, in order, and its `next` |
+| | `ACTIONABLE` | The `next` values of a pull request that can still merge |
+| | `exclusion(pr, ctx)` | Why a pull request is not part of the queue, or `None` |
 | | `is_release_pr(pr, cfg)`, `rebase_risk(pr)` | Why a pull request is a release one; why a rebase would conflict |
 | [`copilot.py`](../../merge-queue/scripts/copilot.py) | `eval_copilot(pr, ctx)`, `copilot_verdict(body)` | The Copilot gate; green, blue, yellow or none |
 | | `is_copilot(actor)`, `is_addressing_author(actor, cfg)` | Who wrote what |
