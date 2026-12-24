@@ -33,10 +33,10 @@ Every skill has a help page with examples: `/<skill> help` (e.g. `/merge-queue h
 ```bash
 git clone https://github.com/AntonioVentilii/claude-skills.git ~/projects/claude-skills
 mkdir -p ~/.claude/skills
-# symlink each skill into the user skills dir:
-ln -s ~/projects/claude-skills/prototype-to-app-port ~/.claude/skills/prototype-to-app-port
-ln -s ~/projects/claude-skills/sapiens ~/.claude/skills/sapiens
-ln -s ~/projects/claude-skills/merge-queue ~/.claude/skills/merge-queue
+# symlink each skill into the user skills dir (-fn: a second run replaces the link):
+ln -sfn ~/projects/claude-skills/prototype-to-app-port ~/.claude/skills/prototype-to-app-port
+ln -sfn ~/projects/claude-skills/sapiens ~/.claude/skills/sapiens
+ln -sfn ~/projects/claude-skills/merge-queue ~/.claude/skills/merge-queue
 ```
 
 Claude Code reads skills from `~/.claude/skills/`. Because each entry is a
