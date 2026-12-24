@@ -157,6 +157,10 @@ def _entries(path: str) -> dict[str, Any]:
     lowered = {name.lower(): entry for name, entry in entries.items()}
     if len(lowered) < len(entries):
         raise UsageError(f"{path}: two entries for the same name, apart from the case")
+    # Every entry, not just the ones this run uses: a typo shows before the day it matters.
+    for name, entry in lowered.items():
+        if not name.startswith("_"):
+            _check(f"{path}: {name}", entry, DEFAULTS)
     return lowered
 
 
@@ -165,9 +169,7 @@ def load_config(repo: str, path: str = CONFIG_PATH) -> dict[str, Any]:
     entries = _entries(path)
     cfg = DEFAULTS
     for key in ("*", f"{repo.split('/')[0]}/*".lower(), repo.lower()):
-        entry = entries.get(key, {})
-        _check(f"{path}: {key}", entry, DEFAULTS)
-        cfg = deep_merge(cfg, entry)
+        cfg = deep_merge(cfg, entries.get(key, {}))
     return {**cfg, "author": _author(cfg["author"], "author")}
 
 

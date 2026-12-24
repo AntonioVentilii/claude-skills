@@ -58,7 +58,8 @@ At the end you get a report: what was merged, what was skipped and why, what to 
 
 Lasting preferences for a repo go in `merge-queue/config/repos.json` in the
 claude-skills clone (or just tell Claude "in this repo we never use Copilot"
-and it offers to save it). The first value is the default:
+and it offers to save it). Where a row lists the values, the first is the
+default; the default lists are in `DEFAULTS`, in `merge-queue/scripts/settings.py`:
 
 | Key | Values | What it sets |
 |---|---|---|
@@ -69,7 +70,7 @@ and it offers to save it). The first value is the default:
 | `auto_merge` | `false`, `true` | Merge directly once green, or use GitHub's auto-merge. |
 | `rebase_fallback` | `merge`, `skip` | With `update: rebase`, what to do when a rebase can't work: merge the base in instead (only with squash merges), or skip the PR. |
 | `wait_timeout_minutes` | `45` | How long to wait for the CI of one PR. |
-| `exclude_labels` | list | Labels that hold a PR back, like `do-not-merge`, `wip`, `hold`. |
+| `exclude_labels` | list of labels | Labels that hold a PR back, like `do-not-merge`, `wip`, `hold`. |
 | `exclude_title_patterns` | list of regular expressions | Titles that hold a PR back, like `[WIP]`. |
 | `release` | `branches`, `labels`, `titles` | What marks a release PR, which is always left out. |
 | `addressing_bots` | list of logins | Bots whose comments can count as an answer to a Copilot review. |
