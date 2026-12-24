@@ -23,7 +23,7 @@ end are named so nobody copies them.
   project goes in a profile copied from a template
   ([`project-profile-TEMPLATE.md`](../../prototype-to-app-port/references/project-profile-TEMPLATE.md)).
 - **Hard rules stated as rules.** What the skill must never do is a short list of its own
-  ([`merge-queue/SKILL.md:305`](../../merge-queue/SKILL.md)).
+  ("Hard rules" in [`merge-queue/SKILL.md`](../../merge-queue/SKILL.md)).
 - **The user's language.** Output the user reads (a briefing, a report, the help page) is translated
   into the language the user wrote in.
 
