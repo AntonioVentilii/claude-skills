@@ -77,9 +77,12 @@ def _read(path: str, *, admins_only: bool = False) -> tuple[Any, str]:
     ok, data = github.rest(path)
     if ok:
         return data, ""
-    if github.absent(str(data)) or (admins_only and github.refused(str(data))):
-        return None, str(data)
-    raise github.GhError(f"can't read the rules of the base branch: {data}")
+    said = str(data)
+    # Everyone who can read the repository can read its rulesets: only the plan
+    # explains their absence.
+    if github.off_plan(said) or (admins_only and github.nothing_to_see(said)):
+        return None, said
+    raise github.GhError(f"can't read the rules of the base branch: {said}")
 
 
 def fetch_rules(repo: str, base: str) -> dict[str, Any]:

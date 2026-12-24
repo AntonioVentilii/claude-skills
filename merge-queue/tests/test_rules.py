@@ -26,7 +26,7 @@ class Protection(unittest.TestCase):
             with mock.patch.object(github, "rest", side_effect=[(True, []), (False, said)]):
                 found = rules.fetch_rules("o/r", "main")
             self.assertEqual((found["sources"], found["protection_hidden"]), ([], hidden), said)
-        for said in ("gh: Bad Gateway (HTTP 502)", "gh: Forbidden (HTTP 403)"):
+        for said in ("gh: Bad Gateway (HTTP 502)", "gh: Forbidden (HTTP 403)", "gh: Not Found (HTTP 404)"):
             with (
                 mock.patch.object(github, "rest", return_value=(False, said)),
                 self.assertRaisesRegex(github.GhError, "can't read the rules"),

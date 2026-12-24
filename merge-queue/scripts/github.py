@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from typing import Any
 
@@ -54,17 +55,16 @@ def rest(path: str) -> tuple[bool, Any]:
         return False, out
 
 
-def absent(message: str) -> bool:
-    """Whether a failed `rest` call says that the thing doesn't exist, or isn't
-    available on this plan. Anything else (an outage, a rate limit, a token that
-    can't see it) says nothing about it, and must not be read as "there is none"."""
-    return "(HTTP 404)" in message or (NOT_ON_THIS_PLAN in message and "(HTTP 403)" in message)
+def off_plan(message: str) -> bool:
+    """Whether a failed `rest` call says that the repository's plan doesn't have the feature."""
+    return NOT_ON_THIS_PLAN in message and "(HTTP 403)" in message
 
 
-def refused(message: str) -> bool:
-    """Whether a failed `rest` call says that this user may not see the thing.
-    A rate limit is a 403 too, and says nothing about the user."""
-    return "(HTTP 403)" in message and "rate limit" not in message.lower()
+def nothing_to_see(message: str) -> bool:
+    """Whether a failed `rest` call says that there is nothing this user can see:
+    GitHub answers the same whether the thing is missing or hidden. An outage or
+    a rate limit, which is a 403 too, says nothing about it."""
+    return bool(re.search(r"\(HTTP 40[34]\)", message)) and "rate limit" not in message.lower()
 
 
 def current_repo() -> str:
