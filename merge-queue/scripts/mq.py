@@ -33,7 +33,6 @@ from heads import diff_heads
 from pull_requests import open_prs
 from settings import CHOICES
 from status import read_status
-from table import table_lines
 from waiting import ERROR, wait_checks, wait_merged
 
 
@@ -47,8 +46,7 @@ def cmd_changes(a: argparse.Namespace) -> int:
 
 def cmd_status(a: argparse.Namespace) -> int:
     out = read_status(a)
-    texts = {"table": table_lines, "brief": brief_lines}
-    print("\n".join(texts[a.format](out)) if a.format in texts else json.dumps(out, indent=2))
+    print("\n".join(brief_lines(out)) if a.format == "brief" else json.dumps(out, indent=2))
     return 0
 
 
@@ -103,9 +101,7 @@ def _parser() -> argparse.ArgumentParser:
         metavar="N=SHA",
         help="head SHA of each PR as shown in the approved briefing; a PR whose head got new commits since is skipped",
     )
-    s.add_argument(
-        "--format", choices=["json", "table", "brief"], default="json", help="json to act on, the others to read"
-    )
+    s.add_argument("--format", choices=["json", "brief"], default="json", help="json to act on, brief to read")
     s.set_defaults(fn=cmd_status)
 
     c = sub.add_parser("changes", parents=[on_repo], help="what changed among open PRs since the briefing")
