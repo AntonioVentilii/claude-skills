@@ -1,9 +1,7 @@
 {
   "lines": {
-    "merge-queue/scripts/mq.py": 1178,
+    "merge-queue/scripts/mq.py": 1177,
     "merge-queue/tests/test_mq.py": 1074
   },
-  "dashes": {
-    "prototype-to-app-port/references/project-profile-control-panel.md": 14
-  }
+  "dashes": {}
 }

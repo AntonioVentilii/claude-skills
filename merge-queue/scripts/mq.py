@@ -34,7 +34,6 @@ from settings import apply_cli_overrides, load_config
 
 COPILOT_RE = re.compile(r"^(copilot-pull-request-reviewer(\[bot\])?|copilot)$", re.I)
 CHECK_OK = {"SUCCESS", "NEUTRAL", "SKIPPED"}
-CHECK_FAIL = {"FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE", "ERROR"}
 
 
 def diff_heads(before: dict[int, str], now: list[dict]) -> dict:
