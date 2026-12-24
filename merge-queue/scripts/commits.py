@@ -88,7 +88,9 @@ def make_merge_checker(repo: str) -> MergeChecker | None:
     p = _git("remote", "get-url", "origin", timeout=10)
     if p is None or p.returncode != 0:
         return None
-    if not p.stdout.strip().lower().removesuffix(".git").endswith(repo.lower()):
+    # A remote ends in host/owner/repo, or in host:owner/repo.
+    remote = p.stdout.strip().lower().removesuffix(".git").replace(":", "/")
+    if not remote.endswith("/" + repo.lower()):
         return None
     cache: dict[str, str | None] = {}
 

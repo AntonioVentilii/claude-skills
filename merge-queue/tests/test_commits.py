@@ -88,7 +88,12 @@ class Checker(unittest.TestCase):
     def test_only_inside_a_clone_of_the_repository(self) -> None:
         for url in ("git@github.com:owner/repo.git", "https://github.com/Owner/Repo"):
             self.assertIsNotNone(self.checker(url), url)
-        self.assertIsNone(self.checker("https://github.com/owner/other"))
+        for url in (
+            "https://github.com/owner/other",
+            "https://github.com/notowner/repo",
+            "git@github.com:notowner/repo",
+        ):
+            self.assertIsNone(self.checker(url), url)
         self.assertIsNone(self.checker("", code=2))
 
     def test_each_merge_is_redone_once(self) -> None:
