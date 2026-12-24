@@ -209,7 +209,7 @@ def _judge(
         return {"status": "unhandled", "detail": f"{what}: nobody has commented since the review"}
     if confirmed and confirmed == review.get("id"):
         return {"status": "ok", "detail": f"{label}, confirmed resolved by the user"}
-    detail = f"{what}: {len(candidates)} comment(s) since the review; ask the user whether it is resolved"
+    detail = f"{what}: {len(candidates)} comment(s) since the review; only the user can say whether they resolve it"
     if confirmed:
         detail += " (a newer Copilot review arrived since your confirmation)"
     return {"status": "confirm", "candidates": candidates, "detail": detail}
