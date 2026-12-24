@@ -1,4 +1,4 @@
-"""The PR numbers and the `N=value` pairs of the command line."""
+"""The repository, the commit, the PR numbers and the `N=value` pairs of the command line."""
 
 from __future__ import annotations
 
@@ -7,6 +7,8 @@ import re
 from collections.abc import Iterable, Iterator
 
 SHA = r"[0-9a-fA-F]{4,40}"
+# An owner or a repository.
+NAME = r"[\w.-]+"
 
 
 class UsageError(Exception):
@@ -15,7 +17,7 @@ class UsageError(Exception):
 
 def repo_name(text: str) -> str:
     """For argparse: `owner/repo`."""
-    if not re.fullmatch(r"[\w.-]+/[\w.-]+", text):
+    if not re.fullmatch(f"{NAME}/{NAME}", text):
         raise argparse.ArgumentTypeError(f"expected owner/repo, got {text!r}")
     return text
 
