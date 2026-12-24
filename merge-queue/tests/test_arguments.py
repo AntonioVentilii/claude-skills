@@ -16,6 +16,21 @@ class Numbers(unittest.TestCase):
             self.assertEqual(run_main("status", "--repo", "o/r", *bad)[0], 3, bad)
 
 
+class Values(unittest.TestCase):
+    def test_a_repository_is_owner_and_name(self) -> None:
+        for bad in ("foo", "", "o/r/x", "https://github.com/o/r"):
+            for command in (["status"], ["wait-checks", "--pr", "1"]):
+                code, printed = run_main(*command, "--repo", bad)
+                self.assertEqual(code, 3, bad)
+                self.assertIn("expected owner/repo", printed)
+
+    def test_an_empty_old_head_is_not_left_unchecked(self) -> None:
+        for bad in ("", "HEAD"):
+            code, printed = run_main("wait-checks", "--repo", "o/r", "--pr", "1", "--not-sha", bad)
+            self.assertEqual(code, 3, bad)
+            self.assertIn("expected the SHA", printed)
+
+
 class Pairs(unittest.TestCase):
     def test_heads_split_inside_one_argument(self) -> None:
         # zsh passes an unquoted $HEADS as ONE argument
