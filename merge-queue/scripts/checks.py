@@ -46,6 +46,9 @@ def checks_summary(pr: dict[str, Any], required: list[str] | None = None) -> dic
         found[_outcome(check)].append(name)
     _beyond_the_page(rollup, found)
     found["pending"] += [f"{r} (required, not reported yet)" for r in required or [] if r not in latest]
+    if commit.get("oid") != pr.get("headRefOid"):
+        # Right after a push GitHub may still answer with the previous commit.
+        found = {"failing": [], "pending": ["(the checks read are not of the head commit yet)"], "passed": []}
     states = {"failing": "failure", "pending": "pending", "passed": "success"}
     return {
         "state": next((state for kind, state in states.items() if found[kind]), "none"),

@@ -149,11 +149,26 @@ class AfterTheReview(unittest.TestCase):
 
 
 class Detection(unittest.TestCase):
-    def test_copilot_history_truncated_fails_closed(self) -> None:
-        reviews = {"totalCount": 150, "nodes": [{"author": BOB}]}
-        hist = {"repository": {"pullRequests": {"nodes": [{"reviews": reviews}]}}}
-        with mock.patch.object(github, "graphql", return_value=hist):
-            self.assertTrue(copilot.repo_uses_copilot("o/r", []))
-        reviews["totalCount"] = 1
-        with mock.patch.object(github, "graphql", return_value=hist):
-            self.assertFalse(copilot.repo_uses_copilot("o/r", []))
+    def uses(self, read: Json, *, opened: Json | None = None, past: Json | None = None) -> bool:
+        """`read` is the PR of this run; the others are open, or merged before."""
+        answer = {"repository": {"open": conn(*[opened or pr()]), "past": conn(*[past or pr()])}}
+        with mock.patch.object(github, "graphql", return_value=answer):
+            return bool(copilot.repo_uses_copilot("o/r", [read]))
+
+    def test_every_pr_of_the_repository_counts_whatever_this_run_reads(self) -> None:
+        requested = pr(reviewRequests=conn({"requestedReviewer": CP}))
+        self.assertFalse(self.uses(pr()))
+        self.assertTrue(self.uses(reviewed()))
+        self.assertTrue(self.uses(pr(), opened=reviewed()))
+        self.assertTrue(self.uses(pr(), opened=requested))
+        self.assertTrue(self.uses(pr(), past=reviewed()))
+
+    def test_reviews_that_cannot_all_be_read_count_as_used(self) -> None:
+        self.assertTrue(self.uses(pr(), past=pr(reviews={"totalCount": 150, "nodes": [{"author": BOB}]})))
+
+    def test_not_being_able_to_look_is_an_error(self) -> None:
+        with (
+            mock.patch.object(github, "graphql", side_effect=github.GhError("HTTP 502")),
+            self.assertRaises(github.GhError),
+        ):
+            copilot.repo_uses_copilot("o/r", [pr()])

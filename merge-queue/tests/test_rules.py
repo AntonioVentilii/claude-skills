@@ -16,6 +16,15 @@ class Method(unittest.TestCase):
 
 
 class Protection(unittest.TestCase):
+    def test_no_rules_and_unreadable_rules_are_not_the_same(self) -> None:
+        with mock.patch.object(github, "rest", return_value=(False, "gh: Not Found (HTTP 404)")):
+            self.assertEqual(rules.fetch_rules("o/r", "main")["sources"], [])
+        with (
+            mock.patch.object(github, "rest", return_value=(False, "gh: Bad Gateway (HTTP 502)")),
+            self.assertRaisesRegex(github.GhError, "502"),
+        ):
+            rules.fetch_rules("o/r", "main")
+
     def test_classic_protection_adds_to_the_rulesets(self) -> None:
         rulesets = [{"type": "pull_request", "parameters": {"required_approving_review_count": 1}}]
         protection = {

@@ -49,7 +49,9 @@ end are named so nobody copies them.
   ([`briefing.py`](../../merge-queue/scripts/briefing.py)), so a test reads it without capturing the output.
 - **Fail closed.** When the data is incomplete (a connection truncated, mergeability unknown), the
   gate skips the pull request and says why instead of guessing (`truncated` in
-  [`connections.py`](../../merge-queue/scripts/connections.py)).
+  [`connections.py`](../../merge-queue/scripts/connections.py)). A call that fails is an error, never
+  an empty answer, unless GitHub says there is nothing (`absent` in
+  [`github.py`](../../merge-queue/scripts/github.py)).
 - **Layered settings.** `DEFAULTS`, then `config/repos.json` (`"*"`, `"owner/*"`, `"owner/repo"`),
   then the flags (`load_config` in [`settings.py`](../../merge-queue/scripts/settings.py)). A key or a
   value of the file that `DEFAULTS` and `CHOICES` don't explain is an error.

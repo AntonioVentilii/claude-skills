@@ -25,12 +25,17 @@ NEEDS_ANSWER = {
 # The statuses that keep a PR out of the run.
 BLOCKING = ("pending", "missing", "unhandled")
 
-HISTORY_QUERY = """
+USE_QUERY = """
 query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
-    pullRequests(states: [MERGED, CLOSED], last: 30, orderBy: {field: UPDATED_AT, direction: ASC}) {
-      nodes { reviews(last: 100) { totalCount nodes { author { login } } } }
-    }
+    open: pullRequests(states: OPEN, last: 100, orderBy: {field: UPDATED_AT, direction: ASC}) { ...Copilot }
+    past: pullRequests(states: [MERGED, CLOSED], last: 30, orderBy: {field: UPDATED_AT, direction: ASC}) { ...Copilot }
+  }
+}
+fragment Copilot on PullRequestConnection {
+  nodes {
+    reviews(last: 100) { totalCount nodes { author { login } } }
+    reviewRequests(first: 20) { nodes { requestedReviewer { ... on Actor { login } } } }
   }
 }
 """
@@ -66,16 +71,15 @@ def _reviewed(pr: dict[str, Any]) -> bool:
     return any(is_copilot(r.get("author")) for r in nodes(pr.get("reviews")))
 
 
-def repo_uses_copilot(repo: str, open_prs: list[dict[str, Any]]) -> bool:
-    if any(_reviewed(pr) or _requested(pr) for pr in open_prs):
+def repo_uses_copilot(repo: str, prs: list[dict[str, Any]]) -> bool:
+    """`prs` are the ones this run reads. They may be few (--pr), so when they
+    don't say, the other open PRs and the recent ones do."""
+    if any(_reviewed(pr) or _requested(pr) for pr in prs):
         return True
-    try:
-        history = github.graphql(HISTORY_QUERY, repo)
-    except github.GhError:
-        return False
-    recent = history["repository"]["pullRequests"]["nodes"]
+    found = github.graphql(USE_QUERY, repo)["repository"]
+    others = [pr for group in ("open", "past") for pr in nodes(found[group])]
     # Can't see every review of a PR: assume Copilot is used (fail closed).
-    return any(_reviewed(pr) or truncated(pr.get("reviews")) for pr in recent)
+    return any(_reviewed(pr) or _requested(pr) or truncated(pr.get("reviews")) for pr in others)
 
 
 def commits_after_review(
