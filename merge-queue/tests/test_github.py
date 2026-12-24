@@ -30,6 +30,10 @@ class GraphQL(unittest.TestCase):
         ):
             github.graphql("query Q", "o/r")
 
+    def test_an_answer_that_is_not_json_is_raised(self) -> None:
+        with answering("<html>"), self.assertRaisesRegex(github.GhError, "not JSON: <html>"):
+            github.graphql("query Q", "o/r")
+
     def test_a_failed_call_is_raised_with_its_message(self) -> None:
         with answering(stderr="HTTP 401", code=1), self.assertRaisesRegex(github.GhError, "HTTP 401"):
             github.graphql("query Q", "o/r")

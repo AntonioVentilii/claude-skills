@@ -30,7 +30,10 @@ def graphql(query: str, repo: str, **variables: str | int | bool | None) -> dict
         typed = value is None or isinstance(value, int)
         args += ["-F" if typed else "-f", f"{key}={json.dumps(value) if typed else value}"]
     _, out, _ = gh(args)
-    answer: dict[str, Any] = json.loads(out)
+    try:
+        answer: dict[str, Any] = json.loads(out)
+    except json.JSONDecodeError as e:
+        raise GhError(f"GraphQL answered with something that is not JSON: {out.strip()[:160]}") from e
     if answer.get("errors"):
         raise GhError("GraphQL errors: " + "; ".join(e.get("message", "?") for e in answer["errors"]))
     data: dict[str, Any] = answer["data"]

@@ -267,7 +267,10 @@ How to read each step:
   skip, naming the failing checks. Don't re-run them and don't fix them. If
   the time budget runs out (exit 2): skip with "CI still running after N min"
   (in `merge_mode: auto` only, arm auto-merge instead and record "auto-merge
-  armed, CI still running").
+  armed, CI still running"). Exit 3, from this or any other command, says
+  nothing about the PR: the command was wrong or GitHub didn't answer. Read
+  `error`, fix the command or run it again once, and if it fails again skip the
+  PR with that error as the reason.
 - **c.** It must say `next: merge` again. Things that can change it: a Copilot
   re-review triggered by the update may have landed (yellow, new threads, or a
   new blue that needs asking → skip and report it), stale approvals may have

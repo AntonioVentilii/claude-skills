@@ -24,7 +24,7 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, NoReturn
 
 import github
 from arguments import UsageError, parse_heads
@@ -38,7 +38,7 @@ from waiting import ERROR, wait_checks, wait_merged
 
 
 def cmd_changes(a: argparse.Namespace) -> int:
-    before = parse_heads(a.heads)
+    before = parse_heads(a.heads, "--heads")
     if not before:
         raise UsageError("changes: pass --heads N=SHA for every PR in the briefing (its all_heads)")
     print(json.dumps(diff_heads(before, open_prs(a.repo or github.current_repo())), indent=2))
@@ -72,14 +72,21 @@ def _add_wait(p: argparse.ArgumentParser, timeout: int, interval: int) -> None:
     p.add_argument("--interval", type=int, default=interval, help="seconds between two looks (%(default)s)")
 
 
+class _Parser(argparse.ArgumentParser):
+    """argparse leaves with 2, which for the wait commands means "still pending"."""
+
+    def error(self, message: str) -> NoReturn:
+        raise UsageError(f"{self.prog}: {message}")
+
+
 def _parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="mq.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = _Parser(prog="mq.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    on_repo = argparse.ArgumentParser(add_help=False)
+    on_repo = _Parser(add_help=False)
     on_repo.add_argument("--repo", help="owner/repo; the one of the current clone when left out")
 
     s = sub.add_parser("status", parents=[on_repo], help="every open PR judged, and what to do with each next")
-    s.add_argument("--pr", type=int, nargs="*", help="only these PRs, in this order (author filter ignored)")
+    s.add_argument("--pr", nargs="+", metavar="N", help="only these PRs, in this order (author filter ignored)")
     s.add_argument("--author", help="me | all | login1,login2")
     s.add_argument("--copilot", choices=CHOICES["copilot"], help="whether a Copilot review is needed")
     s.add_argument("--update", choices=CHOICES["update"], help="how a PR behind the base is brought up to date")
@@ -124,8 +131,8 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    a = _parser().parse_args(argv)
     try:
+        a = _parser().parse_args(argv)
         code: int = a.fn(a)
     except (github.GhError, UsageError) as e:
         print(json.dumps({"error": str(e)}))
