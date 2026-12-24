@@ -90,7 +90,11 @@ class Help(unittest.TestCase):
         rows = dict(re.findall(r"^\| `(\w+)` \| ([^|]+) \|", page, re.M))
         self.assertEqual(rows.keys(), settings.DEFAULTS.keys())
         for key, default in settings.DEFAULTS.items():
-            if not isinstance(default, (list, dict)):
+            if isinstance(default, list):
+                self.assertTrue(rows[key].startswith("list of "), key)
+            elif isinstance(default, dict):
+                self.assertEqual(re.findall(r"`(\w+)`", rows[key]), list(default), key)
+            else:
                 shown = default if isinstance(default, str) else json.dumps(default)
                 self.assertTrue(rows[key].startswith(f"`{shown}`"), key)
         for key, values in settings.CHOICES.items():

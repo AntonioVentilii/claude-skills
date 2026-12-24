@@ -1,5 +1,6 @@
 """The limits check, on files the tests write."""
 
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -27,6 +28,17 @@ class Measure(unittest.TestCase):
     def test_dashes_used_as_a_break_are_counted_and_ranges_are_not(self) -> None:
         text = "one \u2014 two\u2014three \u2013 four, pages 10\u201320, Mon\u2013Fri\n"
         self.assertEqual(self.measure("notes.md", text)["dashes"], {"notes.md": 3})
+
+
+class TrackedFiles(unittest.TestCase):
+    def test_accents_are_read_and_deleted_files_are_not(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(check_limits, "ROOT", Path(folder)):
+            for name in ("perché.md", "gone.md", "photo.png"):
+                (Path(folder) / name).write_text("x\n", encoding="utf-8")
+            for command in (["init", "-q"], ["add", "."]):
+                subprocess.run(["git", *command], cwd=folder, check=True)
+            (Path(folder) / "gone.md").unlink()
+            self.assertEqual(check_limits.tracked_files(), ["perché.md"])
 
 
 class Baseline(unittest.TestCase):

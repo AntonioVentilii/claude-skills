@@ -86,9 +86,10 @@ class Checker(unittest.TestCase):
             return commits.make_merge_checker("Owner/Repo")
 
     def test_only_inside_a_clone_of_the_repository(self) -> None:
-        for url in ("git@github.com:owner/repo.git", "https://github.com/Owner/Repo"):
+        for url in ("git@github.com:owner/repo.git", "https://github.com/Owner/Repo", "https://github.com/owner/repo/"):
             self.assertIsNotNone(self.checker(url), url)
         self.assertIsNone(self.checker("https://github.com/owner/other"))
+        self.assertIsNone(self.checker("git@github.com:co-owner/repo.git"))
         self.assertIsNone(self.checker("", code=2))
 
     def test_each_merge_is_redone_once(self) -> None:
