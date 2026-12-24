@@ -17,7 +17,7 @@
   scripts/               the checks written for this repository, and the limits baseline
   requirements-checks.txt  the pinned tools of the gate
 Makefile                 the commands of the gate, run by CI and locally
-pyproject.toml           ruff and mypy settings, with their baselines
+pyproject.toml           ruff and mypy settings
 docs/ai/                 these agent docs
 AGENTS.md, CLAUDE.md     the entry point for agents, and its pointer
 README.md                the skills list and how to install them, for people

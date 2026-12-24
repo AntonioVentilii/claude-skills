@@ -2,18 +2,12 @@
 
 ## What is tested
 
-- **The gates and the briefing**: [`merge-queue/tests/test_mq.py`](../../merge-queue/tests/test_mq.py),
-  with the standard `unittest`. The tests call the pure functions of the
-  gates (`evaluate_pr`, `eval_copilot`, `classify_head_change` and the rest) and of the briefing on
-  pull requests built by the builders in
-  [`reusability.md`](./reusability.md#merge-queue-teststest_mqpy). No test calls `gh` or GitHub; the
-  few that need git build a throwaway repository with `git_repo_with_merges()`.
-- **How the scripts call GitHub**: [`test_github.py`](../../merge-queue/tests/test_github.py) checks the
-  `gh` command line with only the process replaced, and
-  [`test_pull_requests.py`](../../merge-queue/tests/test_pull_requests.py) the paging, on a fake of
-  GitHub's answers.
-- **[`table.py`](../../merge-queue/scripts/table.py)**:
-  [`test_table.py`](../../merge-queue/tests/test_table.py), line by line.
+- **The scripts of `merge-queue`**: [`merge-queue/tests/`](../../merge-queue/tests/), with the standard
+  `unittest`. Each module of `scripts/` has its `test_<module>.py`. Most tests call one function on
+  a pull request built with [`support.py`](../../merge-queue/tests/support.py); `test_status.py` runs
+  the whole `status` on answers of GitHub that `support.py` replaces. No test calls `gh` or GitHub:
+  `test_github.py` checks the command line of `gh` with only the process replaced, and
+  `test_commits.py` builds a throwaway git repository.
 - **The checks of the gate**: `test_check_limits.py` and `test_check_skills.py`, next to the scripts
   they test in [`.github/scripts/`](../../.github/scripts/).
 - **The shape of every skill**: [`check_skills.py`](../../.github/scripts/check_skills.py) (`make skills`).
@@ -22,18 +16,17 @@
 
 ## How to write a test
 
-- A module has its own `test_<module>.py`, which imports it from
-  [`context.py`](../../merge-queue/tests/context.py). `test_mq.py` holds the older ones.
-- Put it in the `TestCase` class of its gate, or in a new class named after the case it covers.
-- Build the input with `pr(...)`, `review(...)`, `thread(...)` and `ctx(...)`, changing only the
-  fields the case is about, and assert on `next`, `blockers` or the text the user sees.
+- Put it in the `test_<module>.py` of the function it calls, which imports the module from
+  [`context.py`](../../merge-queue/tests/context.py), in the `TestCase` class of its subject.
+- Build the input with the builders in [`reusability.md`](./reusability.md#merge-queue-testssupportpy),
+  changing only the fields the case is about, and assert on `next`, `blockers` or the text the user sees.
 - A gate that changes gets a test of the new behaviour in the same pull request.
 
 ## Commands
 
 ```bash
 make test      # every test, no network
-python3 -m unittest discover -s merge-queue/tests -k Copilot   # only the tests matching a name
+python3 -m unittest discover -s merge-queue/tests -k copilot   # only the tests matching a name
 ```
 
 Git 2.38 or later is needed for the tests that redo merges (`git merge-tree`).

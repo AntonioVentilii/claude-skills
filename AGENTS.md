@@ -49,7 +49,7 @@ gate has tools to install ([`pr-and-ci.md`](./docs/ai/pr-and-ci.md)).
 | [`merge-queue/`](./merge-queue/) | Merge queue for repositories without GitHub's: briefing, gates, update, CI wait, merge |
 | [`merge-queue/scripts/mq.py`](./merge-queue/scripts/mq.py) | The command the skill runs (stdlib only) |
 | [`merge-queue/scripts/`](./merge-queue/scripts/) | The modules `mq.py` imports: the gates, the reads from GitHub, the settings, the briefing |
-| [`merge-queue/tests/test_mq.py`](./merge-queue/tests/test_mq.py) | Unit tests of `mq.py` (`unittest`) |
+| [`merge-queue/tests/`](./merge-queue/tests/) | Unit tests of the scripts, one file per module (`unittest`) |
 | [`merge-queue/config/repos.json`](./merge-queue/config/repos.json) | Per-repository defaults of the skill |
 | [`prototype-to-app-port/`](./prototype-to-app-port/) | Methodology to port a design prototype into an app, with per-project profiles |
 | [`sapiens/`](./sapiens/) | Concise but complete answer style |

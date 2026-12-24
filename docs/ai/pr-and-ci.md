@@ -47,10 +47,10 @@ an entry there:
 
 `checks-pass` is green only when every one of them is.
 
-**Baselines only shrink.** What broke a check before the gate existed is listed in `pyproject.toml` and
-in [`limits-baseline.json`](../../.github/scripts/limits-baseline.json). When a change improves a file
+**The baseline only shrinks.** What broke a limit before the gate existed is listed in
+[`limits-baseline.json`](../../.github/scripts/limits-baseline.json). When a change improves a file
 listed there, lower or remove its entry in the same pull request: `make limits` fails until the counts
-match. New code gets no entry.
+match. New code gets no entry, and neither ruff nor mypy has exceptions for single files.
 
 ## The `main` branch
 

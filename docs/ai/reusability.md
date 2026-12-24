@@ -51,19 +51,24 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | [`connections.py`](../../merge-queue/scripts/connections.py) | `nodes(conn)`, `truncated(conn)` | Items of a GraphQL connection; whether it was cut short |
 | | `ts(stamp)`, `login(actor)`, `is_merge(commit)` | A timestamp as `datetime`; an actor's login; whether a commit is a merge |
 
-## merge-queue: [`tests/test_mq.py`](../../merge-queue/tests/test_mq.py)
+## merge-queue: [`tests/support.py`](../../merge-queue/tests/support.py)
 
-| Builder | One line |
-| ------- | -------- |
-| The modules under test, from [`context.py`](../../merge-queue/tests/context.py) | Importable from the tests folder |
-| `pr(**kw)` | A green, mergeable pull request; override any field |
-| `conn(*items)` | A GraphQL connection |
-| `review(body, ...)`, `thread(resolved, ...)` | A Copilot review; a review thread with replies |
-| `ctx(**kw)` | The context `evaluate_pr` takes |
+| Name | One line |
+| ---- | -------- |
+| `pr(**changes)`, `reviewed(body, **changes)` | A green, mergeable pull request; the same with one Copilot review |
+| `review(body, ...)`, `comment(...)`, `thread(resolved=)` | A review, a comment, a thread Copilot opened |
 | `GREEN`, `BLUE`, `YELLOW` | Copilot review bodies of each verdict |
+| `conn(*items)` | A GraphQL connection |
+| `check_run(conclusion)`, `head_checks(contexts, state)` | A check; the `commits` of a head with these checks |
+| `commit(oid, *parents)`, `pr_commits(*items)`, `carried(*prs)` | The commits of a pull request |
+| `merge_commit(base)`, `plain_commit(message)`, `MAIN_MERGED_IN` | Commits as the REST compare lists them |
+| `ctx(cfg, **changes)` | The context `evaluate_pr` takes |
+| `run_status(prs, fmt, **answers)`, `status_json(...)`, `by_number(out)`, `row(text, n)` | A whole `status` run; `Answers` lists what can be replaced |
+| `run_main(*argv)` | Exit code and output of the script |
 | `CP`, `ME`, `BOB`, `CODECOV`, `CLAUDE` | Actors |
-| `carried`, `merge_commit`, `plain_commit` | Commit lists for head-change cases |
-| `git_repo_with_merges()` | A real temporary git repository with clean and hand-edited merges |
+
+The modules under test come from [`context.py`](../../merge-queue/tests/context.py), which makes
+`scripts/` importable.
 
 ## prototype-to-app-port
 
