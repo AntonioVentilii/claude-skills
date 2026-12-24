@@ -2,12 +2,29 @@
 
 from __future__ import annotations
 
+import argparse
 import re
 from collections.abc import Iterable, Iterator
+
+SHA = r"[0-9a-fA-F]{4,40}"
 
 
 class UsageError(Exception):
     """An argument the script can't act on."""
+
+
+def repo_name(text: str) -> str:
+    """For argparse: `owner/repo`."""
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", text):
+        raise argparse.ArgumentTypeError(f"expected owner/repo, got {text!r}")
+    return text
+
+
+def commit_sha(text: str) -> str:
+    """For argparse: a commit, as the start of its SHA or the whole of it."""
+    if not re.fullmatch(SHA, text):
+        raise argparse.ArgumentTypeError(f"expected the SHA of a commit, got {text!r}")
+    return text.lower()
 
 
 def _tokens(items: Iterable[str]) -> list[str]:
@@ -42,7 +59,7 @@ def _pairs(items: Iterable[str] | None, value: str, error: str) -> Iterator[tupl
 def parse_heads(items: Iterable[str] | None, flag: str = "--approved-heads") -> dict[int, str]:
     """`N=SHA` pairs."""
     error = flag + ": bad entry {token}, expected N=SHA (hex)"
-    return {n: sha.lower() for n, sha in _pairs(items, "[0-9a-fA-F]{4,40}", error)}
+    return {n: sha.lower() for n, sha in _pairs(items, SHA, error)}
 
 
 def parse_confirmed(items: Iterable[str] | None) -> dict[int, str]:

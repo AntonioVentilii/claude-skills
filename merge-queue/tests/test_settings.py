@@ -53,8 +53,14 @@ class Config(unittest.TestCase):
             with self.assertRaisesRegex(arguments.UsageError, "o/r", msg=f"{key}: {value}"):
                 self.load(json.dumps({"repos": {"o/r": {key: value}}}))
 
+    def test_names_are_read_as_github_reads_them(self) -> None:
+        cfg = self.load('{"repos": {"O/*": {"method": "merge"}, "O/R": {"author": ["@alice", "me"]}}}')
+        self.assertEqual((cfg["method"], cfg["author"]), ("merge", ["alice", "me"]))
+        self.assertEqual(self.load('{"repos": {"o/r": {"author": ["bob", "all"]}}}')["author"], "all")
+
     def test_a_broken_file_is_refused(self) -> None:
-        for text in ("{", "[]", '{"repos": ["o/r"]}', '{"repos": {"o/r": "off"}}'):
+        misplaced = ('{"repo": {}}', '{"o/r": {"copilot": "off"}}', '{"repos": {"r": {}}}', '{"repos": {"o/r/x": {}}}')
+        for text in ("{", "[]", '{"repos": ["o/r"]}', '{"repos": {"o/r": "off"}}', *misplaced):
             with self.assertRaises(arguments.UsageError, msg=text):
                 self.load(text)
 
@@ -67,8 +73,9 @@ class Author(unittest.TestCase):
     def test_the_flag(self) -> None:
         self.assertEqual((self.read("me"), self.read("@bob, all")), ("me", "all"))
         self.assertEqual(self.read("me,@bob,"), ["antonio", "bob"])
-        with self.assertRaises(arguments.UsageError):
-            self.read(" , ")
+        for empty in ("", " , "):
+            with self.assertRaises(arguments.UsageError, msg=repr(empty)):
+                self.read(empty)
 
 
 class Help(unittest.TestCase):
