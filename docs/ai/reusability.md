@@ -31,7 +31,6 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | [`briefing.py`](../../merge-queue/scripts/briefing.py) | `brief_lines(out)` | The briefing as lines, one function per section |
 | | `why_text`, `plan_text`, `update_phrase` | The cells of the plan table |
 | | `COLOR` | Copilot verdict to its emoji |
-| [`table.py`](../../merge-queue/scripts/table.py) | `table_lines(out)` | The plain table of `--format table`, as lines |
 | [`status.py`](../../merge-queue/scripts/status.py) | `read_status(args)` | Everything `status` prints, as one JSON-ready dictionary |
 | [`relations.py`](../../merge-queue/scripts/relations.py) | `note_dependents`, `note_overlaps` | Stacked pull requests; pull requests touching the same files |
 | [`waiting.py`](../../merge-queue/scripts/waiting.py) | `wait_checks(args)`, `wait_merged(args)` | Poll until CI is settled, or the merge landed; a report and an exit code |
