@@ -22,7 +22,7 @@ Run before opening the pull request, in a virtual environment (`duplication` als
 
 ```bash
 pip install -r .github/requirements-checks.txt
-git fetch origin && make check
+make check
 ```
 
 `make check` runs the same targets as CI, and each one runs on its own (`make limits`). The commands
@@ -47,10 +47,7 @@ an entry there:
 
 `checks-pass` is green only when every one of them is.
 
-**The baseline only shrinks.** What broke a limit before the gate existed is listed in
-[`limits-baseline.json`](../../.github/scripts/limits-baseline.json). When a change improves a file
-listed there, lower or remove its entry in the same pull request: `make limits` fails until the counts
-match. New code gets no entry, and neither ruff nor mypy has exceptions for single files.
+**No exceptions for single files**: not in the limits, nor in ruff or mypy.
 
 ## The `main` branch
 

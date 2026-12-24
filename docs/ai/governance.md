@@ -25,7 +25,6 @@ Read freely; change only when the task asks for it.
 | [`merge-queue/config/repos.json`](../../merge-queue/config/repos.json) | What overrides the defaults, for every run of the skill in the repositories it names. |
 | `DEFAULTS` in [`merge-queue/scripts/settings.py`](../../merge-queue/scripts/settings.py) | The built-in defaults, below the config file. |
 | The hard rules of a skill (`### Hard rules` in [`merge-queue/SKILL.md`](../../merge-queue/SKILL.md), the guardrails of a project profile) | They are what keeps the skill safe on real repositories. |
-| [`limits-baseline.json`](../../.github/scripts/limits-baseline.json) | It lists what broke a limit before the gate. An entry is lowered or removed, never raised or added. |
 | [`pyproject.toml`](../../pyproject.toml) | The rules of ruff and mypy. No exception for one file: fix the file. |
 | [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) | It reports `checks-pass`, the check `main` requires. |
 | [`LICENSE`](../../LICENSE) | Antonio chose MIT; only he changes it. |

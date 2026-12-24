@@ -14,7 +14,7 @@
 .github/
   CODEOWNERS             who reviews what: Antonio, everything
   workflows/checks.yml   the quality gate, ending in the checks-pass job
-  scripts/               the checks written for this repository, and the limits baseline
+  scripts/               the checks written for this repository, with their tests
   requirements-checks.txt  the pinned tools of the gate
 Makefile                 the commands of the gate, run by CI and locally
 pyproject.toml           ruff and mypy settings

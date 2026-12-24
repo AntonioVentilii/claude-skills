@@ -84,7 +84,7 @@ The modules under test come from [`context.py`](../../merge-queue/tests/context.
 
 | File | One line |
 | ---- | -------- |
-| [`check_limits.py`](../../.github/scripts/check_limits.py) | Line limits and the dash rule, against a baseline that only shrinks |
+| [`check_limits.py`](../../.github/scripts/check_limits.py) | Line limits and the dash rule |
 | [`check_skills.py`](../../.github/scripts/check_skills.py) | Every skill has its frontmatter, `## Help`, help page and install line |
 
 ## sapiens
