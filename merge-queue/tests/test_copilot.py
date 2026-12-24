@@ -9,6 +9,7 @@ from support import (
     BOB,
     CLAUDE,
     CODECOV,
+    CP,
     GREEN,
     ME,
     YELLOW,
@@ -109,13 +110,24 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.ev(p, confirmed="R2")["status"], "ok")
 
     def test_retargeted_pr_explains_missing_copilot(self) -> None:
-        moved = conn({"createdAt": "2026-11-20T10:00:00Z", "previousRefName": "av/base", "currentRefName": "main"})
+        moved = conn({"previousRefName": "av/base", "currentRefName": "main"})
         cp = self.ev(pr(timelineItems=moved))
         self.assertEqual(cp["status"], "missing")
         self.assertIn("opened against `av/base` and moved to `main`", cp["detail"])
 
+    def test_a_re_review_on_its_way_is_waited_for(self) -> None:
+        p = reviewed(reviewRequests=conn({"requestedReviewer": CP}))
+        self.assertEqual(self.ev(p)["status"], "pending")
+        self.assertEqual(self.ev(p)["verdict"], "green")
+
 
 class AfterTheReview(unittest.TestCase):
+    def test_more_commits_than_were_read_cannot_be_counted(self) -> None:
+        many = {"totalCount": 150, "nodes": [commit("c1", "p")]}
+        after = copilot.commits_after_review(pr(prCommits=many), "c1")
+        self.assertEqual(after, {"truncated": True})
+        self.assertIn("more than 100 commits", copilot.after_review_text(after))
+
     def test_commits_after_copilot_review(self) -> None:
         rv = {**review(YELLOW), "commit": {"oid": "c1"}}
         commits = pr_commits(commit("c1", "p"), commit("c2", "p"), commit("c3", "p", "m"), commit("c4", "p"))

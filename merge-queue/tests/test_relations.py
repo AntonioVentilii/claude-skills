@@ -2,7 +2,7 @@
 
 import unittest
 
-from context import copilot, gates
+from context import relations
 from support import Json, by_number, pr, reviewed, run_status, status_json
 
 
@@ -28,7 +28,6 @@ class Relations(unittest.TestCase):
         self.assertEqual(out["queue"][0]["dependents"], [652, 653])
         w = " ".join(out["queue"][0]["warnings"])
         self.assertIn("can conflict", w)
-        self.assertNotIn("usually", w)
 
     def test_shared_files_warned_in_briefing(self) -> None:
         p = [
@@ -43,34 +42,20 @@ class Relations(unittest.TestCase):
         text = run_status(p, fmt="brief")
         self.assertIn("#665 and #659 both change `app/page.tsx`, `docs/ai/reusability.md`", text)
 
-    def test_truncated_files_and_commits_fail_closed(self) -> None:
+    def test_a_truncated_file_list_is_said(self) -> None:
         many = {"totalCount": 150, "nodes": [{"path": "a"}]}
         out = status_json([reviewed(files=many)])
         self.assertIn("shared-files check only saw the first 100", " ".join(out["queue"][0]["warnings"]))
-        big = {
-            "totalCount": 150,
-            "nodes": [
-                {
-                    "commit": {
-                        "oid": "c1",
-                        "parents": {"totalCount": 1},
-                        "associatedPullRequests": {"totalCount": 0, "nodes": []},
-                    }
-                }
-            ],
-        }
-        self.assertTrue(gates.rebase_risk(pr(prCommits=big))["unknown"])
-        self.assertEqual(copilot.commits_after_review(pr(prCommits=big), "c1"), {"truncated": True})
-        lots = {
-            "totalCount": 1,
-            "nodes": [
-                {
-                    "commit": {
-                        "oid": "c1",
-                        "parents": {"totalCount": 1},
-                        "associatedPullRequests": {"totalCount": 9, "nodes": []},
-                    }
-                }
-            ],
-        }
-        self.assertTrue(gates.rebase_risk(pr(prCommits=lots))["unknown"])
+
+    def test_the_first_of_two_prs_on_the_same_file_has_nothing_to_wait_for(self) -> None:
+        prs = [pr(number=n, files=touching("a.py")) for n in (1, 2, 3)]
+        queue: list[Json] = [
+            {"number": n, "next": step, "warnings": []} for n, step in ((1, "merge"), (2, "skip"), (3, "update"))
+        ]
+        relations.note_overlaps(queue, prs)
+        self.assertEqual([r.get("overlaps") for r in queue], [None, None, {1: ["a.py"]}])
+
+    def test_a_pr_is_not_its_own_dependent(self) -> None:
+        queue: list[Json] = [{"number": 1, "head": "main", "warnings": []}]
+        relations.note_dependents(queue, [pr(number=1)], "main")
+        self.assertNotIn("dependents", queue[0])

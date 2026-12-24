@@ -6,7 +6,7 @@ from unittest import mock
 
 from context import github, pull_requests
 
-REPO = {"nameWithOwner": "o/r", "isPrivate": False}
+REPO = {"isPrivate": False}
 PAGES = {None: ([1, 2], "c1"), "c1": ([3], "c2"), "c2": ([4], None)}
 
 

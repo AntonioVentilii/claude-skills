@@ -137,6 +137,27 @@ class Blockers(unittest.TestCase):
         self.assertEqual(gates.evaluate_pr(reviewed(reviewThreads=threads), ctx())["next"], "skip")
 
 
+class Conversations(unittest.TestCase):
+    def test_an_open_thread_blocks_only_when_the_rules_say_so(self) -> None:
+        open_thread = {"isResolved": False, "comments": conn(comment(BOB))}
+        p = reviewed(reviewThreads=conn(open_thread))
+        r = gates.evaluate_pr(p, ctx(rules={"required_approvals": 0, "thread_resolution": True}))
+        self.assertEqual(r["next"], "skip")
+        self.assertIn("conversation resolution required", r["blockers"][0])
+        r = gates.evaluate_pr(p, ctx())
+        self.assertEqual((r["next"], r["blockers"]), ("merge", []))
+        self.assertEqual(r["warnings"], ["1 unresolved non-Copilot review thread(s)"])
+
+
+class Forks(unittest.TestCase):
+    def test_a_fork_nobody_can_update_is_skipped_only_when_behind(self) -> None:
+        p = reviewed(isCrossRepository=True, maintainerCanModify=False)
+        self.assertEqual(gates.evaluate_pr(p, ctx())["next"], "merge")
+        r = gates.evaluate_pr(p, ctx(behind={1: 2}))
+        self.assertEqual(r["next"], "skip")
+        self.assertIn("branch cannot be updated (fork)", r["blockers"][0])
+
+
 class Warnings(unittest.TestCase):
     def test_hand_merges_after_review_are_a_warning(self) -> None:
         rv = {**review(GREEN), "commit": {"oid": "c1"}}
@@ -182,3 +203,9 @@ class RebaseRisk(unittest.TestCase):
         r = gates.evaluate_pr(reviewed(prCommits=carried(100)), ctx(behind={1: 2}))
         self.assertNotIn("rebase_risk", r)
         self.assertEqual(r["update_method"], "merge")
+
+    def test_commits_it_cannot_see_are_a_risk(self) -> None:
+        one = commit("c1", "p")
+        self.assertTrue(gates.rebase_risk(pr(prCommits={"totalCount": 150, "nodes": [one]}))["unknown"])
+        crowded = {"commit": {**one["commit"], "associatedPullRequests": {"totalCount": 9, "nodes": []}}}
+        self.assertTrue(gates.rebase_risk(pr(prCommits=pr_commits(crowded)))["unknown"])

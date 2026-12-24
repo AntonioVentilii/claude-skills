@@ -2,6 +2,7 @@
 
 import unittest
 
+from context import github
 from support import (
     GREEN,
     MAIN_MERGED_IN,
@@ -119,7 +120,7 @@ class ApprovedHeads(unittest.TestCase):
         self.assertEqual(r["head_changed"]["kind"], "unverified")
         self.assertEqual(r["next"], "skip")
         self.assertIn("can't verify", " ".join(r["blockers"]))
-        self.assertNotIn("force", " ".join(r["blockers"]))
+        self.assertNotIn("rewritten", " ".join(r["blockers"]))
 
     def test_end_to_end_merge_of_main_mid_run_goes_ahead(self) -> None:
         p = [reviewed(number=657, headRefOid="5ef59a4")]
@@ -189,3 +190,8 @@ class Queue(unittest.TestCase):
         ]
         out = status_json(p)
         self.assertEqual(out["all_heads"], {"598": "aaaaaaa1", "610": "bbbbbbb2"})
+
+    def test_without_the_list_of_open_prs_the_ones_read_are_used(self) -> None:
+        prs = [reviewed(number=1, headRefName="a"), reviewed(number=2, baseRefName="a")]
+        out = status_json(prs, only=[1, 2], open_prs=github.GhError("HTTP 502"))
+        self.assertEqual(by_number(out)[1]["dependents"], [2])
