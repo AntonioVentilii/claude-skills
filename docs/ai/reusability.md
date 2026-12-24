@@ -26,6 +26,10 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | [`settings.py`](../../merge-queue/scripts/settings.py) | `DEFAULTS` | Built-in settings: author, copilot, update, method, hold labels, release patterns, bots, timeouts |
 | | `load_config(repo, path)`, `deep_merge(a, b)`, `apply_cli_overrides(cfg, args)` | Settings for one repository, layered |
 | [`arguments.py`](../../merge-queue/scripts/arguments.py) | `parse_heads`, `parse_confirmed`, `UsageError` | The `N=value` pairs of the command line |
+| [`briefing.py`](../../merge-queue/scripts/briefing.py) | `brief_lines(out)` | The briefing as lines, one function per section |
+| | `why_text`, `plan_text`, `update_phrase` | The cells of the plan table |
+| | `ACTIONABLE`, `COLOR` | The `next` values that can still merge; Copilot verdict to its emoji |
+| [`table.py`](../../merge-queue/scripts/table.py) | `table_lines(out)` | The plain table of `--format table`, as lines |
 
 Still in [`mq.py`](../../merge-queue/scripts/mq.py):
 
@@ -35,7 +39,6 @@ Still in [`mq.py`](../../merge-queue/scripts/mq.py):
 | `CHECK_OK` | Check conclusions counted as passed; any other one is a failure |
 | `IRRELEVANT_RULES` | Ruleset rules that do not affect merging |
 | `MERGE_OF_BASE` | Commit message of a merge of the base into a branch |
-| `COLOR` | Copilot verdict to its emoji |
 | `HISTORY_QUERY` | The reviews of recent pull requests |
 | `fetch_rules(repo, base)` | Rulesets and classic protection merged into one summary |
 | `repo_uses_copilot(repo, prs)` | Whether Copilot reviews in this repository |
@@ -55,7 +58,6 @@ Pure logic (unit-tested):
 | `classify_head_change`, `apply_head_change` | Whether a head moved since the approved briefing, and how |
 | `choose_method(meta, rules, preferred)` | The merge method the repository allows |
 | `diff_heads(before, now)` | Heads moved, pull requests opened or closed |
-| `why_text`, `update_phrase`, `plan_text`, `print_table`, `print_brief` | Text for the user |
 
 ## merge-queue: [`tests/test_mq.py`](../../merge-queue/tests/test_mq.py)
 

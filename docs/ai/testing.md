@@ -3,14 +3,18 @@
 ## What is tested
 
 - **`merge-queue/scripts/mq.py`**: [`merge-queue/tests/test_mq.py`](../../merge-queue/tests/test_mq.py),
-  with the standard `unittest`. The tests call the pure functions (`evaluate_pr`, `eval_copilot`,
-  `classify_head_change`, `print_brief` and the rest) on pull requests built by the builders in
+  with the standard `unittest`. The tests call the pure functions of `mq.py` (`evaluate_pr`,
+  `eval_copilot`, `classify_head_change` and the rest) and those of
+  [`briefing.py`](../../merge-queue/scripts/briefing.py) (`brief_lines`, `why_text`, `plan_text`) on
+  pull requests built by the builders in
   [`reusability.md`](./reusability.md#merge-queue-teststest_mqpy). No test calls `gh` or GitHub; the
   few that need git build a throwaway repository with `git_repo_with_merges()`.
 - **How the scripts call GitHub**: [`test_github.py`](../../merge-queue/tests/test_github.py) checks the
   `gh` command line with only the process replaced, and
   [`test_pull_requests.py`](../../merge-queue/tests/test_pull_requests.py) the paging, on a fake of
   GitHub's answers.
+- **[`table.py`](../../merge-queue/scripts/table.py)**:
+  [`test_table.py`](../../merge-queue/tests/test_table.py), line by line.
 - **The checks of the gate**: `test_check_limits.py` and `test_check_skills.py`, next to the scripts
   they test in [`.github/scripts/`](../../.github/scripts/).
 - **The shape of every skill**: [`check_skills.py`](../../.github/scripts/check_skills.py) (`make skills`).

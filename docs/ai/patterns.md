@@ -41,6 +41,8 @@ end are named so nobody copies them.
   `subprocess.run(["gh", ...])`.
 - **Errors are types.** `GhError` for `gh` and GitHub, `UsageError` for bad arguments; `main()`
   prints them as `{"error": ...}` and exits 3.
+- **Text is built as lines, and printed once.** A section of the briefing is a generator of lines
+  ([`briefing.py`](../../merge-queue/scripts/briefing.py)), so a test reads it without capturing the output.
 - **Fail closed.** When the data is incomplete (a connection truncated, mergeability unknown), the
   gate skips the pull request and says why instead of guessing (`truncated` in `mq.py`).
 - **Layered settings.** `DEFAULTS`, then `config/repos.json` (`"*"`, `"owner/*"`, `"owner/repo"`),
@@ -50,8 +52,8 @@ end are named so nobody copies them.
 
 ## Anti-patterns (do not copy)
 
-- **God file.** [`merge-queue/scripts/mq.py`](../../merge-queue/scripts/mq.py) is over 1100 lines,
-  with long functions: `evaluate_pr` (159 lines), `cmd_status` (142), `print_brief` (134),
+- **God file.** [`merge-queue/scripts/mq.py`](../../merge-queue/scripts/mq.py) is almost 1000 lines,
+  with long functions: `evaluate_pr` (159 lines), `cmd_status` (142),
   `eval_copilot` (77). New code goes in small functions, and the file is due to be split by concern.
 - **The same settings described twice.** The `_doc` string in
   [`config/repos.json`](../../merge-queue/config/repos.json) restates the keys and values that
