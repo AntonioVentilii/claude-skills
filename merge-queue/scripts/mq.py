@@ -15,7 +15,7 @@ Exit codes
   status:       0, 3 error
   changes:      0, 3 error
   wait-checks:  0 success or no CI, 1 failure, 2 still pending at timeout, 3 error
-  wait-merged:  0 merged, 2 not merged at timeout, 3 error
+  wait-merged:  0 merged, 2 not merged at timeout, 3 error, or closed unmerged
 """
 
 from __future__ import annotations

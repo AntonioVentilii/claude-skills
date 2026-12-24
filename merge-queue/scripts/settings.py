@@ -8,7 +8,7 @@ import os
 import re
 from typing import Any
 
-from arguments import UsageError
+from arguments import NAME, UsageError
 
 SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(SKILL_DIR, "config", "repos.json")
@@ -21,7 +21,7 @@ CHOICES = {
     "rebase_fallback": ("merge", "skip"),
 }
 # The names an entry of the config file may have, besides the notes.
-ENTRY = r"\*|[\w.-]+/(\*|[\w.-]+)"
+ENTRY = rf"\*|{NAME}/(\*|{NAME})"
 # The settings whose texts are regular expressions.
 PATTERNS = ("exclude_title_patterns", "titles")
 DEFAULTS: dict[str, Any] = {
@@ -154,7 +154,10 @@ def _entries(path: str) -> dict[str, Any]:
     stray += [name for name in entries if not re.fullmatch(ENTRY, name) and not name.startswith("_")]
     if stray:
         raise UsageError(f'{path}: `{stray[0]}` is not `repos`, or in it "*", "owner/*" or "owner/repo"')
-    return {name.lower(): entry for name, entry in entries.items()}
+    lowered = {name.lower(): entry for name, entry in entries.items()}
+    if len(lowered) < len(entries):
+        raise UsageError(f"{path}: two entries for the same name, apart from the case")
+    return lowered
 
 
 def load_config(repo: str, path: str = CONFIG_PATH) -> dict[str, Any]:
@@ -162,7 +165,7 @@ def load_config(repo: str, path: str = CONFIG_PATH) -> dict[str, Any]:
     entries = _entries(path)
     cfg = DEFAULTS
     for key in ("*", f"{repo.split('/')[0]}/*".lower(), repo.lower()):
-        entry = entries.get(key) or {}
+        entry = entries.get(key, {})
         _check(f"{path}: {key}", entry, DEFAULTS)
         cfg = deep_merge(cfg, entry)
     return {**cfg, "author": _author(cfg["author"], "author")}
