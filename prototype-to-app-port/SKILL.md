@@ -38,12 +38,11 @@ user's language, and stop. Don't start a port.
 ## How to use this skill
 
 1. **Load the project profile first.** Look in `references/` for a
-   `project-profile-*.md` matching the repo you're working in (e.g.
-   `project-profile-vici.md`). It carries the stack, the exact quality-gate
-   commands, the hard guardrails, and the durable doc locations. If none
-   matches, copy `project-profile-TEMPLATE.md`, fill it in *with the user*, and
-   save it as the new profile: that one-time investment is what makes every
-   future port in that repo fast and safe.
+   `project-profile-<repo>.md` matching the repo you're working in. It carries
+   the stack, the exact quality-gate commands, the hard guardrails, and the
+   durable doc locations. If none matches, copy `project-profile-TEMPLATE.md`,
+   fill it in *with the user*, and save it as the new profile: that one-time
+   investment is what makes every future port in that repo fast and safe.
 2. **Read the rest of this file** for the workflow, then pull in the deeper
    references as you hit each phase:
    - `references/orchestration.md`: running the work as parallel atomic PRs,
@@ -88,8 +87,8 @@ conventions, or leaked information. These live in the **project profile** and
 must be **copied verbatim into every sub-agent prompt**: a background agent
 working in an isolated worktree cannot infer them and will not read your mind.
 
-Common categories the profile should pin down (see the VICI profile for a fully
-worked example):
+Common categories the profile should pin down (`project-profile-TEMPLATE.md`
+has a line for each):
 
 - **Confidentiality of the design source**: often you must *never* reference the
   external prototype in code, comments, commits, PRs, or issues. Justify changes
