@@ -36,8 +36,6 @@ from status import read_status
 from table import table_lines
 from waiting import ERROR, wait_checks, wait_merged
 
-CHECK_FAIL = {"FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE", "ERROR"}
-
 
 def cmd_changes(a: argparse.Namespace) -> int:
     before = parse_heads(a.heads)

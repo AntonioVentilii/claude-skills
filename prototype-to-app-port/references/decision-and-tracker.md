@@ -55,9 +55,8 @@ Sections:
 
 ### Status vocabulary
 
-`todo` · `analysis` · `in-progress` · `pr-open` · `merged` · `done` · `blocked`
-· `deferred` · `skip`. Triage tags: `fe-portable` · `data/backend` · `decision`
-· `cross-repo-gated` · `infra-blocked` (adapt names per profile).
+The statuses and the triage tags are in the legend of `assets/tracker-template.md`,
+which goes with every tracker. Adapt the triage names per profile.
 
 ### Keeping it honest
 
