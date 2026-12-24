@@ -32,8 +32,11 @@ can't run here.
 - **No branch-rules endpoint.** Infer required approvals from
   `mergeable_state == "blocked"` combined with missing approvals in
   `get_reviews`, and say in the report that the requirement was inferred.
-- **Copilot detection (`auto`).** Treat the repo as using Copilot if any open PR
-  has a review from `copilot-pull-request-reviewer[bot]` (or `Copilot`).
+- **Copilot detection (`auto`).** Treat the repo as using Copilot if any open PR,
+  or one of the last 30 merged or closed ones, has a review from
+  `copilot-pull-request-reviewer[bot]` (or `Copilot`), or a request for one. A
+  branch rule that requests it can't be seen here: if no PR shows Copilot, say so
+  in the briefing.
 - **Waiting on CI.** Poll `get_check_runs` / `get_status` every ~30 s (a short
   Bash `sleep` between calls is fine) for up to `wait_timeout_minutes`. Confirm
   the head sha changed after an update before trusting the results.

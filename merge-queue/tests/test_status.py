@@ -208,3 +208,4 @@ class Queue(unittest.TestCase):
         prs = [reviewed(number=1, headRefName="a"), reviewed(number=2, baseRefName="a")]
         out = status_json(prs, only=[1, 2], open_prs=github.GhError("HTTP 502"))
         self.assertEqual(by_number(out)[1]["dependents"], [2])
+        self.assertIn("couldn't be read", " ".join(out["notes"]))

@@ -136,7 +136,9 @@ so fix the command. If someone else pushes to a PR during the run:
   in the report. A merge counts as "of the base" when one of its parents is in
   the base's history, whatever its commit message says. A merge of the base
   whose conflicts were **resolved by hand** (or that changes anything beyond
-  the merge) is new code nobody approved: it counts as a new commit;
+  the merge) is new code nobody approved: it counts as a new commit. When it
+  brings in more commits than GitHub lists (250), it can't be checked, and the
+  PR is skipped;
 - if it adds new commits, or rewrites the branch, the PR is skipped as "not
   what you approved". It goes in the queue of the next run.
 
@@ -168,7 +170,7 @@ In order, for each PR. Any failure → `next: skip` with the reason in `blockers
 2. **Ready for review.** Drafts, hold labels (`do-not-merge`, `wip`, `hold`,
    `blocked`, …) and `[WIP]` titles are skipped.
 3. **Copilot review arrived and handled** (when the repo uses Copilot; `auto`
-   detects it from this and recent PRs). **The skill never requests a Copilot
+   detects it from the open and the recent PRs). **The skill never requests a Copilot
    review**: if none arrived it only reports it ("none requested" or "requested,
    not arrived yet") and skips. The latest Copilot review's verdict decides:
    - 🟢 *Approval recommended*: OK once every Copilot thread is resolved.
@@ -267,9 +269,9 @@ How to read each step:
   skip, naming the failing checks. Don't re-run them and don't fix them. If
   the time budget runs out (exit 2): skip with "CI still running after N min"
   (in `merge_mode: auto` only, arm auto-merge instead and record "auto-merge
-  armed, CI still running"). Exit 3, from this or any other command, says
-  nothing about the PR: the command was wrong or GitHub didn't answer. Read
-  `error`, fix the command or run it again once, and if it fails again skip the
+  armed, CI still running"). Exit 3 with an `error`, from this or any other
+  command, says nothing about the PR: the command was wrong or GitHub didn't
+  answer. Fix the command or run it again once, and if it fails again skip the
   PR with that error as the reason.
 - **c.** It must say `next: merge` again. Things that can change it: a Copilot
   re-review triggered by the update may have landed (yellow, new threads, or a
@@ -294,7 +296,8 @@ How to read each step:
   `mergeStateStatus` is `BEHIND`, the base moved under the merge: go back to a
   (same 3-cycle limit). Otherwise (e.g. a required check or review GitHub still
   enforces), record "not merged, waiting on <mergeStateStatus>" (or "armed" in
-  auto mode) and go on.
+  auto mode) and go on. Exit 3 with `result: closed` means someone closed the PR
+  without merging it: record that and go on.
 
 **Final sweep (once):** if anything merged and some **approved** PRs were
 skipped only for transient reasons (Copilot not arrived yet, CI still running,
