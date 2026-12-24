@@ -256,8 +256,7 @@ def _stacked(out: dict[str, Any]) -> Iterator[str]:
 
 def _closing(queue: list[dict[str, Any]], asks: list[dict[str, Any]]) -> str:
     if not any(r["next"] in ACTIONABLE for r in queue):
-        unblock = " Answer the Copilot questions above to unblock those PRs." if asks else ""
-        return f"\nNo PR can go right now: nothing to approve, and nothing will be changed.{unblock}"
+        return "\nNo PR can go right now: nothing to approve, and nothing will be changed."
     which = ", and say which of the Copilot reviews above are resolved" if asks else ""
     return f"\nReply to go ahead{which}."
 
