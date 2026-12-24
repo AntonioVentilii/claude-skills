@@ -81,7 +81,6 @@ DEFAULTS: dict = {
 
 COPILOT_RE = re.compile(r"^(copilot-pull-request-reviewer(\[bot\])?|copilot)$", re.I)
 CHECK_OK = {"SUCCESS", "NEUTRAL", "SKIPPED"}
-CHECK_FAIL = {"FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE", "ERROR"}
 
 # ---------------------------------------------------------------------------
 # gh plumbing

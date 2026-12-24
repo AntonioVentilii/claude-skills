@@ -20,7 +20,7 @@ Settings and constants:
 | `DEFAULTS` | Built-in settings: author, copilot, update, method, hold labels, release patterns, bots, timeouts |
 | `CONFIG_PATH`, `SKILL_DIR` | Where `config/repos.json` and the skill folder are |
 | `COPILOT_RE` | Logins that are Copilot's reviewer |
-| `CHECK_OK`, `CHECK_FAIL` | Check conclusions counted as passed or failed |
+| `CHECK_OK` | Check conclusions counted as passed; any other one is a failure |
 | `IRRELEVANT_RULES` | Ruleset rules that do not affect merging |
 | `MERGE_OF_BASE` | Commit message of a merge of the base into a branch |
 | `COLOR` | Copilot verdict to its emoji |
