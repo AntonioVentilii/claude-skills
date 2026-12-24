@@ -21,6 +21,11 @@ class Summary(unittest.TestCase):
         self.assertEqual(checks.checks_summary(pr(commits=head_checks(page, "FAILURE")))["state"], "failure")
         self.assertEqual(checks.checks_summary(pr(commits=head_checks(page, "PENDING")))["state"], "pending")
 
+    def test_a_failure_hidden_by_a_later_check_of_the_same_name_is_named(self) -> None:
+        same = conn(check_run("FAILURE", "test"), check_run("SUCCESS", "test"))
+        ck = checks.checks_summary(pr(commits=head_checks(same, "FAILURE")))
+        self.assertEqual((ck["state"], ck["failing"]), ("failure", ["test"]))
+
     def test_missing_required_check_is_pending(self) -> None:
         self.assertEqual(checks.checks_summary(pr(), ["ci", "e2e"])["state"], "pending")
         r = gates.evaluate_pr(reviewed(), ctx(rules={"required_approvals": 0, "required_checks": ["e2e"]}))

@@ -1,8 +1,9 @@
 """The text of the briefing."""
 
 import unittest
+from unittest import mock
 
-from context import briefing, copilot, gates
+from context import briefing, copilot, gates, rules
 from support import (
     BLUE,
     BOB,
@@ -99,6 +100,28 @@ class Sections(unittest.TestCase):
         text = run_status([reviewed()], fmt="brief", rules=payload)
         self.assertIn("branch must be up to date with `main` before merging", text)
 
+    def test_rules_the_queue_does_not_check_are_not_called_none(self) -> None:
+        other: Json = {"type": "code_quality", "parameters": {}}
+        linear: Json = {"type": "required_linear_history"}
+        text = run_status([reviewed()], fmt="brief", rules=[other])
+        self.assertNotIn("nothing enforced", text)
+        self.assertIn("none that the queue checks itself", text)
+        self.assertIn("rules found:** linear history", run_status([reviewed()], fmt="brief", rules=[linear]))
+        self.assertIn("nothing enforced", run_status([reviewed()], fmt="brief", rules=[]))
+
+    def test_rules_the_user_cannot_read_are_not_called_none(self) -> None:
+        with mock.patch.object(rules, "NO_PROTECTION", ()):
+            text = run_status([reviewed()], fmt="brief", rules=[])
+        self.assertNotIn("nothing enforced", text)
+        self.assertIn("only an admin can read the classic protection of `main`", text)
+
+    def test_two_rulesets_without_a_common_method_allow_none(self) -> None:
+        clash: list[Json] = [
+            {"type": "pull_request", "parameters": {"allowed_merge_methods": [m]}} for m in ("squash", "rebase")
+        ]
+        self.assertIn("none in common", run_status([reviewed()], fmt="brief", rules=clash))
+        self.assertEqual(status_json([reviewed()], rules=clash)["queue"][0]["next"], "skip")
+
     def test_brief_names_the_button(self) -> None:
         p = [reviewed(number=101), reviewed(number=102, prCommits=carried(100))]
         text = run_status(p, fmt="brief")
@@ -163,6 +186,21 @@ class Cells(unittest.TestCase):
         r = gates.evaluate_pr(pr(number=652), ctx())  # no Copilot review, none requested
         self.assertEqual(r["next"], "skip")
         self.assertEqual(briefing.why_text(r).count("none requested"), 1)
+
+    def test_commits_after_a_blocking_review_are_said_once(self) -> None:
+        r = gates.evaluate_pr({**BLUE_WITH_LATE_COMMIT, "comments": conn()}, ctx(behind={655: 0}))
+        self.assertEqual(r["next"], "skip")
+        self.assertEqual(briefing.why_text(r).count("1 new commit(s)"), 1)
+
+    def test_a_review_without_a_verdict_is_said_once(self) -> None:
+        r = gates.evaluate_pr(reviewed("Reviewed 3 of 3 files."), ctx())
+        self.assertEqual(briefing.why_text(r).count("no verdict"), 1)
+
+    def test_a_pipe_in_a_title_stays_in_its_cell(self) -> None:
+        prs = [reviewed(number=1, title="a | b"), pr(number=2, author=BOB, title="c | d")]
+        text = run_status(prs, fmt="brief")
+        self.assertIn("a \\| b", row(text, 1))
+        self.assertIn("| #2 | c \\| d | not in queue |", text)
 
     def test_no_question_about_a_pr_that_is_skipped_anyway(self) -> None:
         text = run_status([{**BLUE_WITH_LATE_COMMIT, "mergeable": "CONFLICTING"}], fmt="brief")

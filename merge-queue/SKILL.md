@@ -390,7 +390,7 @@ the queue later.
 `SKILL/config/repos.json` holds per-repo settings so the user doesn't repeat
 themselves, e.g. a repo without Copilot (`"copilot": "off"`) or one that uses
 merge commits (`"method": "merge"`). Every key, with its values and its
-default, is in the table under "Per-repo settings" in
+default or where to find it, is under "Per-repo settings" in
 `SKILL/references/help.md`. When the user states a lasting preference for a
 repo ("in this repo we never use Copilot"), offer to save it there.
 

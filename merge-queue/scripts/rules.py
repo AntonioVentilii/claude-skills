@@ -121,12 +121,13 @@ def fetch_rules(repo: str, base: str) -> dict[str, Any]:
 def choose_method(meta: dict[str, Any], rules: dict[str, Any], preferred: str) -> tuple[str | None, str]:
     """The merge method to use, and why; None when the repository allows none."""
     settings = {"squash": "squashMergeAllowed", "rebase": "rebaseMergeAllowed", "merge": "mergeCommitAllowed"}
+    by_rule = rules.get("allowed_methods")
     allowed = [
         method
         for method, setting in settings.items()
         if meta.get(setting)
         and not (method == "merge" and rules.get("linear_history"))
-        and method in (rules.get("allowed_methods") or settings)
+        and (by_rule is None or method in by_rule)
     ]
     if not allowed:
         return None, "no merge method allowed by repo settings/rules"

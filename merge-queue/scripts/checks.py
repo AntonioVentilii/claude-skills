@@ -10,6 +10,10 @@ CHECK_OK = {"SUCCESS", "NEUTRAL", "SKIPPED"}
 WAITING = {"PENDING", "EXPECTED"}
 
 
+def _name(check: dict[str, Any]) -> str:
+    return check.get("name") or check.get("context") or "?"
+
+
 def _outcome(check: dict[str, Any]) -> str:
     if check.get("__typename") == "CheckRun":
         if check.get("status") != "COMPLETED":
@@ -22,10 +26,12 @@ def _outcome(check: dict[str, Any]) -> str:
 
 def _beyond_the_page(rollup: dict[str, Any], found: dict[str, list[str]]) -> None:
     """GitHub's aggregate state covers every context, including any beyond the
-    page we fetched: never report better than it."""
+    page we fetched, or of the same name as a later one (two workflows may both
+    have a `test`): never report better than it."""
     total = rollup.get("state")
     if total in ("FAILURE", "ERROR") and not found["failing"]:
-        found["failing"].append(f"(aggregate state {total}; failing check not in fetched page)")
+        hidden = sorted({_name(c) for c in nodes(rollup.get("contexts")) if _outcome(c) == "failing"})
+        found["failing"] += hidden or [f"(aggregate state {total}; failing check not in fetched page)"]
     if found["failing"] or found["pending"]:
         return
     if total in WAITING:
@@ -40,7 +46,7 @@ def checks_summary(pr: dict[str, Any], required: list[str] | None = None) -> dic
     rollup = commit.get("statusCheckRollup") or {}
     # A re-run leaves the old CheckRun in the rollup; keep the latest per name
     # by giving later entries priority (GraphQL returns them in creation order).
-    latest = {c.get("name") or c.get("context") or "?": c for c in nodes(rollup.get("contexts"))}
+    latest = {_name(c): c for c in nodes(rollup.get("contexts"))}
     found: dict[str, list[str]] = {"failing": [], "pending": [], "passed": []}
     for name, check in latest.items():
         found[_outcome(check)].append(name)
