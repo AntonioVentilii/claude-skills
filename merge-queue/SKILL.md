@@ -27,9 +27,9 @@ let CI prove it, merge it, move on. A PR that fails a gate is skipped, not fixed
 The user sees a briefing before anything happens and a report at the end.
 
 The heavy lifting (reading the GraphQL state, judging each gate, waiting on CI)
-is done by `scripts/mq.py` (stdlib Python + an authenticated `gh`). Run it rather
-than judging gates by eye: the rules below are encoded there and unit-tested.
-`SKILL` below means this skill's directory.
+is done by `SKILL/scripts/mq.py` (stdlib Python + an authenticated `gh`), where
+`SKILL` means this skill's directory. Run it rather than judging gates by eye: the
+rules below are encoded there and unit-tested.
 
 ## Help
 
@@ -53,7 +53,7 @@ then whatever the user said. Map their words to flags:
 | "don't update" / "update with rebase" | `--update none\|rebase` | `merge`: GitHub's **Update branch** button with its default, *Update with merge commit* |
 | "merge commit" / "rebase merge" | `--method merge\|rebase` | `squash` (falls back to what the repo allows) |
 | "dry run" / "just check" / "report only" | none: stop after the briefing | off |
-| "help" / "aiuto" / "?" | none: show `references/help.md` and stop | off |
+| "help" / "aiuto" / "?" | none: show `SKILL/references/help.md` and stop | off |
 
 Explicit PR numbers skip the author filter, but nothing else: release PRs and
 PRs that don't target the default branch stay out.
@@ -77,7 +77,7 @@ hand: GitHub's API can't show that. Outside a clone it says so in `notes`, and
 those merges count as clean.
 
 If `gh` is missing or unauthenticated (e.g. a cloud session that only has the
-GitHub MCP tools), follow `references/mcp-fallback.md` instead of the script.
+GitHub MCP tools), follow `SKILL/references/mcp-fallback.md` instead of the script.
 
 ## 2. Briefing, then wait for the go-ahead
 
@@ -127,7 +127,7 @@ the briefing. Write down each PR's `head_sha` from the JSON
 and pass them to every later `status` call as separate `N=SHA` arguments,
 written out (`--approved-heads 102=64ad16b 103=8298b6d`), or as one quoted
 string (`--approved-heads "$HEADS"`). Never pass an unquoted `$HEADS`: zsh,
-the default shell on macOS, doesn't split it. The script now rejects anything
+the default shell on macOS, doesn't split it. The script rejects anything
 malformed, and lists under `notes` any approved PR it had no head for: if
 that note appears, the check didn't run for that PR (and the PR is skipped),
 so fix the command. If someone else pushes to a PR during the run:
@@ -180,8 +180,8 @@ In order, for each PR. Any failure → `next: skip` with the reason in `blockers
    - No verdict (older format): every Copilot thread resolved.
 4. **Approvals.** If branch rules require reviews and they're missing
    (`reviewDecision: REVIEW_REQUIRED`), skip and say how many are needed and
-   whether code owners must approve. An outstanding *changes requested* from a
-   human blocks too, even if no rule enforces it. Unresolved non-Copilot
+   whether code owners must approve. An outstanding *changes requested* from
+   anyone but Copilot blocks too, even if no rule enforces it. Unresolved non-Copilot
    threads block only when the rules require conversation resolution;
    otherwise they become a warning. Branch rules the script doesn't model
    (e.g. `code_quality`, extra-approval or stale-review parameters) are listed
@@ -197,11 +197,11 @@ In order, for each PR. Any failure → `next: skip` with the reason in `blockers
    merge commit* (`gh pr update-branch N`). GitHub has no repo setting for
    that method (the UI only remembers each user's last pick), so the skill
    uses GitHub's default. *Update with rebase* (`--rebase`) is used only when
-   the repo's config says `"update": "rebase"`.
+   the repo's config or the user asks for it.
    Then CI must pass on the new head before merging: every check green,
    GitHub's aggregate check state not worse, and every check the branch rules
    require actually reported.
-   **With `"update": "rebase"` only: "mergeable" doesn't mean "rebaseable".** GitHub's conflict check is a
+   **With `update: rebase` only: "mergeable" doesn't mean "rebaseable".** GitHub's conflict check is a
    merge. A rebase replays the PR's commits one by one, and it conflicts when
    the PR still carries commits of another PR that was already squash-merged
    (typically a PR that was stacked on it), or when the PR has merge commits.
@@ -333,7 +333,7 @@ Write it in the language the user invoked the skill in. Keep it scannable:
 
 ```markdown
 ## Merge queue: owner/repo → main
-squash · update: merge commit · only @you · Copilot: used · 6 in queue, 2 excluded
+squash · update: merge commit · only @you · Copilot: used · 6 in queue, 3 excluded
 
 | PR | Title | Result | Why / next step |
 |---|---|---|---|
