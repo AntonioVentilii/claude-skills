@@ -49,7 +49,9 @@ class Rest(unittest.TestCase):
         for gone in ("gh: Not Found (HTTP 404)", "gh: Upgrade to GitHub Pro (HTTP 403)"):
             self.assertTrue(github.absent(gone), gone)
         for unknown in ("gh: Bad Gateway (HTTP 502)", "gh: API rate limit exceeded (HTTP 403)", "", "<html>"):
-            self.assertFalse(github.absent(unknown), unknown)
+            self.assertFalse(github.absent(unknown) or github.refused(unknown), unknown)
+        forbidden = "gh: Resource not accessible by personal access token (HTTP 403)"
+        self.assertEqual((github.absent(forbidden), github.refused(forbidden)), (False, True))
 
     def test_a_failure_is_a_value_not_an_exception(self) -> None:
         with answering(stderr="HTTP 404", code=1):
