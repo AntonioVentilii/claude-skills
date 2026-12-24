@@ -2,10 +2,9 @@
 
 ## What is tested
 
-- **`merge-queue/scripts/mq.py`**: [`merge-queue/tests/test_mq.py`](../../merge-queue/tests/test_mq.py),
-  with the standard `unittest`. The tests call the pure functions of `mq.py` (`evaluate_pr`,
-  `eval_copilot`, `classify_head_change` and the rest) and those of
-  [`briefing.py`](../../merge-queue/scripts/briefing.py) (`brief_lines`, `why_text`, `plan_text`) on
+- **The gates and the briefing**: [`merge-queue/tests/test_mq.py`](../../merge-queue/tests/test_mq.py),
+  with the standard `unittest`. The tests call the pure functions of the
+  gates (`evaluate_pr`, `eval_copilot`, `classify_head_change` and the rest) and of the briefing on
   pull requests built by the builders in
   [`reusability.md`](./reusability.md#merge-queue-teststest_mqpy). No test calls `gh` or GitHub; the
   few that need git build a throwaway repository with `git_repo_with_merges()`.
@@ -24,8 +23,7 @@
 ## How to write a test
 
 - A module has its own `test_<module>.py`, which imports it from
-  [`context.py`](../../merge-queue/tests/context.py). `test_mq.py` holds the tests of what is still in
-  `mq.py`.
+  [`context.py`](../../merge-queue/tests/context.py). `test_mq.py` holds the older ones.
 - Put it in the `TestCase` class of its gate, or in a new class named after the case it covers.
 - Build the input with `pr(...)`, `review(...)`, `thread(...)` and `ctx(...)`, changing only the
   fields the case is about, and assert on `next`, `blockers` or the text the user sees.

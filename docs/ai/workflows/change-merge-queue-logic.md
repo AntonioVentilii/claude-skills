@@ -7,7 +7,8 @@ changes what the skill merges: ask Antonio first ([`governance.md`](../governanc
 1. Write the failing test first in
    [`merge-queue/tests/test_mq.py`](../../../merge-queue/tests/test_mq.py), with the builders in
    [`reusability.md`](../reusability.md#merge-queue-teststest_mqpy).
-2. Change the pure function that owns the gate (`evaluate_pr` and the `eval_*` functions). Keep `gh`
+2. Change the pure function that owns the gate ([`gates.py`](../../../merge-queue/scripts/gates.py) and
+   the modules it imports). Keep `gh`
    calls in the I/O functions and pass their results in ([`patterns.md`](../patterns.md#scripts)).
 3. A new setting goes in `DEFAULTS`
    ([`settings.py`](../../../merge-queue/scripts/settings.py)), with a comment on why it exists, and in the list of keys in the

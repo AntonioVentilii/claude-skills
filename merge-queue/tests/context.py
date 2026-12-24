@@ -6,6 +6,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
+approvals = importlib.import_module("approvals")
+briefing = importlib.import_module("briefing")
+checks = importlib.import_module("checks")
+commits = importlib.import_module("commits")
+copilot = importlib.import_module("copilot")
+gates = importlib.import_module("gates")
 github = importlib.import_module("github")
+heads = importlib.import_module("heads")
 pull_requests = importlib.import_module("pull_requests")
+rules = importlib.import_module("rules")
 table = importlib.import_module("table")

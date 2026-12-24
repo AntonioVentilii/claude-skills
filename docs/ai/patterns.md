@@ -34,8 +34,12 @@ end are named so nobody copies them.
   `--help` text (`main` in [`mq.py`](../../merge-queue/scripts/mq.py)).
 - **One concern, one module.** [`mq.py`](../../merge-queue/scripts/mq.py) holds the commands; what they need
   is in the modules next to it, listed in [`reusability.md`](./reusability.md).
-- **I/O apart from logic.** The gates are pure functions of the fetched data, under "Pure evaluation
-  (unit-tested)" in `mq.py`; the reads are in `pull_requests.py` and `commits.py`.
+- **I/O apart from logic.** `evaluate_pr` in [`gates.py`](../../merge-queue/scripts/gates.py) and
+  everything it calls are functions of data already fetched, so a gate is tested without a network. The
+  one thing done on demand is redoing a merge with git, through the `merge_checker` in `ctx`, which a
+  test replaces.
+- **One gate, one function that explains itself.** A gate returns what it found and a `detail` a
+  person can read (`eval_copilot`, `eval_approvals`); only `gates.py` turns that into a blocker.
 - **Every GitHub call goes through [`github.py`](../../merge-queue/scripts/github.py)**, written
   `github.rest(...)` or `github.graphql(...)`, so a test replaces it in one place. Never a new
   `subprocess.run(["gh", ...])`.
@@ -44,7 +48,8 @@ end are named so nobody copies them.
 - **Text is built as lines, and printed once.** A section of the briefing is a generator of lines
   ([`briefing.py`](../../merge-queue/scripts/briefing.py)), so a test reads it without capturing the output.
 - **Fail closed.** When the data is incomplete (a connection truncated, mergeability unknown), the
-  gate skips the pull request and says why instead of guessing (`truncated` in `mq.py`).
+  gate skips the pull request and says why instead of guessing (`truncated` in
+  [`connections.py`](../../merge-queue/scripts/connections.py)).
 - **Layered settings.** `DEFAULTS`, then `config/repos.json` (`"*"`, `"owner/*"`, `"owner/repo"`),
   then the flags (`load_config` in [`settings.py`](../../merge-queue/scripts/settings.py)).
 - **JSON for the agent, text for the user.** `status` prints JSON by default and a briefing with
@@ -52,11 +57,8 @@ end are named so nobody copies them.
 
 ## Anti-patterns (do not copy)
 
-- **God file.** [`merge-queue/scripts/mq.py`](../../merge-queue/scripts/mq.py) is almost 1000 lines,
-  with long functions: `evaluate_pr` (159 lines), `cmd_status` (142),
-  `eval_copilot` (77). New code goes in small functions, and the file is due to be split by concern.
+- **Long function.** `cmd_status` in [`mq.py`](../../merge-queue/scripts/mq.py) is over 140 lines: new code goes in
+  small functions.
 - **The same settings described twice.** The `_doc` string in
   [`config/repos.json`](../../merge-queue/config/repos.json) restates the keys and values that
   `DEFAULTS` in `settings.py` already documents (rule 5).
-- **Section banners** (`# ---` lines around a title) in `mq.py`: a sign the file holds several
-  modules.

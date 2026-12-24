@@ -8,9 +8,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
-import briefing  # noqa: E402
-import commits  # noqa: E402
-import github  # noqa: E402
+from context import approvals, briefing, checks, commits, copilot, gates, github, heads, rules  # noqa: E402
 import mq  # noqa: E402
 from settings import DEFAULTS  # noqa: E402
 
@@ -64,16 +62,16 @@ YELLOW = "🟡 **Changes recommended** \u2014 bug in loop."
 
 class Verdict(unittest.TestCase):
     def test_colors(self):
-        self.assertEqual(mq.copilot_verdict(GREEN), "green")
-        self.assertEqual(mq.copilot_verdict(BLUE), "blue")
-        self.assertEqual(mq.copilot_verdict(YELLOW), "yellow")
-        self.assertEqual(mq.copilot_verdict("Copilot reviewed 3 out of 3 changed files"), "none")
-        self.assertEqual(mq.copilot_verdict("Approval recommended. No changes recommended."), "green")
+        self.assertEqual(copilot.copilot_verdict(GREEN), "green")
+        self.assertEqual(copilot.copilot_verdict(BLUE), "blue")
+        self.assertEqual(copilot.copilot_verdict(YELLOW), "yellow")
+        self.assertEqual(copilot.copilot_verdict("Copilot reviewed 3 out of 3 changed files"), "none")
+        self.assertEqual(copilot.copilot_verdict("Approval recommended. No changes recommended."), "green")
 
 
 class CopilotGate(unittest.TestCase):
     def ev(self, p, mode="auto", uses=True, confirmed=False):
-        return mq.eval_copilot(p, mode, uses, DEFAULTS, confirmed=confirmed)
+        return copilot.eval_copilot(p, ctx(cfg={**DEFAULTS, "copilot": mode}, repo_uses_copilot=uses, confirmed={1: confirmed}))
 
     def test_green_clean(self):
         self.assertEqual(self.ev(pr(reviews=conn(review(GREEN))))["status"], "ok")
@@ -137,79 +135,79 @@ class CopilotGate(unittest.TestCase):
 
 class Evaluate(unittest.TestCase):
     def test_happy_path_merges(self):
-        r = mq.evaluate_pr(pr(reviews=conn(review(GREEN))), ctx())
+        r = gates.evaluate_pr(pr(reviews=conn(review(GREEN))), ctx())
         self.assertEqual(r["next"], "merge", r)
 
     def test_behind_updates(self):
-        r = mq.evaluate_pr(pr(reviews=conn(review(GREEN))), ctx(behind={1: 3}))
+        r = gates.evaluate_pr(pr(reviews=conn(review(GREEN))), ctx(behind={1: 3}))
         self.assertEqual(r["next"], "update")
 
     def test_update_none_skips_rebase(self):
         c = ctx(behind={1: 3})
         c["cfg"]["update"] = "none"
-        self.assertEqual(mq.evaluate_pr(pr(reviews=conn(review(GREEN))), c)["next"], "merge")
+        self.assertEqual(gates.evaluate_pr(pr(reviews=conn(review(GREEN))), c)["next"], "merge")
 
     def test_draft_and_author_and_release(self):
-        self.assertEqual(mq.evaluate_pr(pr(isDraft=True), ctx(repo_uses_copilot=False))["next"], "skip")
-        self.assertEqual(mq.evaluate_pr(pr(author=BOB), ctx())["next"], "excluded")
+        self.assertEqual(gates.evaluate_pr(pr(isDraft=True), ctx(repo_uses_copilot=False))["next"], "skip")
+        self.assertEqual(gates.evaluate_pr(pr(author=BOB), ctx())["next"], "excluded")
         c = ctx(repo_uses_copilot=False)
         c["cfg"]["author"] = "all"
-        self.assertEqual(mq.evaluate_pr(pr(author=BOB), c)["next"], "merge")
-        self.assertEqual(mq.evaluate_pr(pr(headRefName="release-please--branches--main"), ctx())["next"], "excluded")
-        self.assertEqual(mq.evaluate_pr(pr(title="chore(main): release 1.4.0"), ctx())["next"], "excluded")
-        self.assertEqual(mq.evaluate_pr(pr(title="chore: version packages"), ctx())["next"], "excluded")
-        self.assertEqual(mq.evaluate_pr(pr(baseRefName="feat/base"), ctx())["next"], "excluded")
+        self.assertEqual(gates.evaluate_pr(pr(author=BOB), c)["next"], "merge")
+        self.assertEqual(gates.evaluate_pr(pr(headRefName="release-please--branches--main"), ctx())["next"], "excluded")
+        self.assertEqual(gates.evaluate_pr(pr(title="chore(main): release 1.4.0"), ctx())["next"], "excluded")
+        self.assertEqual(gates.evaluate_pr(pr(title="chore: version packages"), ctx())["next"], "excluded")
+        self.assertEqual(gates.evaluate_pr(pr(baseRefName="feat/base"), ctx())["next"], "excluded")
 
     def test_release_heuristics_do_not_overmatch(self):
         for t in ("feat: release notes page", "fix: releases list sorting", "docs: how we release"):
-            self.assertIsNone(mq.is_release_pr(pr(title=t), DEFAULTS), t)
+            self.assertIsNone(gates.is_release_pr(pr(title=t), DEFAULTS), t)
 
     def test_approval_required(self):
-        r = mq.evaluate_pr(pr(reviews=conn(review(GREEN)), reviewDecision="REVIEW_REQUIRED"),
+        r = gates.evaluate_pr(pr(reviews=conn(review(GREEN)), reviewDecision="REVIEW_REQUIRED"),
                            ctx(rules={"required_approvals": 1}))
         self.assertEqual(r["next"], "skip")
         self.assertIn("requires 1 approving", " ".join(r["blockers"]))
 
     def test_changes_requested_by_human_blocks_even_if_not_enforced(self):
-        r = mq.evaluate_pr(pr(reviews=conn(review(GREEN), review("pls fix", author=BOB, state="CHANGES_REQUESTED", rid="R9"))), ctx())
+        r = gates.evaluate_pr(pr(reviews=conn(review(GREEN), review("pls fix", author=BOB, state="CHANGES_REQUESTED", rid="R9"))), ctx())
         self.assertEqual(r["next"], "skip")
         self.assertIn("@bob", " ".join(r["blockers"]))
 
     def test_ci_failing_and_pending(self):
         failing = conn({"commit": {"oid": "abc", "statusCheckRollup": {"contexts": conn(
             {"__typename": "CheckRun", "name": "ci", "status": "COMPLETED", "conclusion": "FAILURE"})}}})
-        r = mq.evaluate_pr(pr(reviews=conn(review(GREEN)), commits=failing), ctx())
+        r = gates.evaluate_pr(pr(reviews=conn(review(GREEN)), commits=failing), ctx())
         self.assertEqual(r["next"], "skip")
         pending = conn({"commit": {"oid": "abc", "statusCheckRollup": {"contexts": conn(
             {"__typename": "CheckRun", "name": "ci", "status": "IN_PROGRESS", "conclusion": None},
             {"__typename": "StatusContext", "context": "vercel", "state": "SUCCESS"})}}})
-        self.assertEqual(mq.evaluate_pr(pr(reviews=conn(review(GREEN)), commits=pending), ctx())["next"], "wait_checks")
+        self.assertEqual(gates.evaluate_pr(pr(reviews=conn(review(GREEN)), commits=pending), ctx())["next"], "wait_checks")
 
     def test_rerun_check_latest_wins(self):
         rerun = conn({"commit": {"oid": "abc", "statusCheckRollup": {"contexts": conn(
             {"__typename": "CheckRun", "name": "ci", "status": "COMPLETED", "conclusion": "FAILURE"},
             {"__typename": "CheckRun", "name": "ci", "status": "COMPLETED", "conclusion": "SUCCESS"})}}})
-        self.assertEqual(mq.checks_summary(pr(commits=rerun))["state"], "success")
+        self.assertEqual(checks.checks_summary(pr(commits=rerun))["state"], "success")
 
     def test_conflicts_and_hold_label(self):
-        self.assertEqual(mq.evaluate_pr(pr(reviews=conn(review(GREEN)), mergeable="CONFLICTING"), ctx())["next"], "skip")
-        r = mq.evaluate_pr(pr(reviews=conn(review(GREEN)), labels=conn({"name": "do-not-merge"})), ctx())
+        self.assertEqual(gates.evaluate_pr(pr(reviews=conn(review(GREEN)), mergeable="CONFLICTING"), ctx())["next"], "skip")
+        r = gates.evaluate_pr(pr(reviews=conn(review(GREEN)), labels=conn({"name": "do-not-merge"})), ctx())
         self.assertEqual(r["next"], "skip")
 
     def test_missing_copilot_is_reported_not_requested(self):
-        r = mq.evaluate_pr(pr(), ctx())
+        r = gates.evaluate_pr(pr(), ctx())
         self.assertEqual(r["next"], "skip")
         self.assertIn("none requested", " ".join(r["blockers"]))
 
     def test_blue_confirm_flow(self):
         p = pr(reviews=conn(review(BLUE)), comments=conn({"author": ME, "createdAt": "2026-11-01T11:00:00Z"}))
-        self.assertEqual(mq.evaluate_pr(p, ctx())["next"], "confirm")
-        self.assertEqual(mq.evaluate_pr(p, ctx(confirmed={1: "R1"}))["next"], "merge")
+        self.assertEqual(gates.evaluate_pr(p, ctx())["next"], "confirm")
+        self.assertEqual(gates.evaluate_pr(p, ctx(confirmed={1: "R1"}))["next"], "merge")
         # other blockers win: no point asking about a PR that is skipped anyway
-        self.assertEqual(mq.evaluate_pr({**p, "isDraft": True}, ctx())["next"], "skip")
+        self.assertEqual(gates.evaluate_pr({**p, "isDraft": True}, ctx())["next"], "skip")
 
     def test_only_default_branch_even_when_explicit(self):
-        r = mq.evaluate_pr(pr(baseRefName="develop", reviews=conn(review(GREEN))), ctx(explicit=True))
+        r = gates.evaluate_pr(pr(baseRefName="develop", reviews=conn(review(GREEN))), ctx(explicit=True))
         self.assertEqual(r["next"], "excluded")
         self.assertIn("default branch", r["excluded"])
 
@@ -217,10 +215,10 @@ class Evaluate(unittest.TestCase):
 class Method(unittest.TestCase):
     def test_fallback(self):
         meta = {"squashMergeAllowed": False, "rebaseMergeAllowed": True, "mergeCommitAllowed": True}
-        self.assertEqual(mq.choose_method(meta, {}, "squash")[0], "rebase")
-        self.assertEqual(mq.choose_method(meta, {"allowed_methods": {"merge"}}, "squash")[0], "merge")
+        self.assertEqual(rules.choose_method(meta, {}, "squash")[0], "rebase")
+        self.assertEqual(rules.choose_method(meta, {"allowed_methods": {"merge"}}, "squash")[0], "merge")
         meta = {"squashMergeAllowed": True, "mergeCommitAllowed": True}
-        self.assertEqual(mq.choose_method(meta, {"linear_history": True}, "merge")[0], "squash")
+        self.assertEqual(rules.choose_method(meta, {"linear_history": True}, "merge")[0], "squash")
 
 
 class Config(unittest.TestCase):
@@ -242,7 +240,7 @@ class Brief(unittest.TestCase):
     def test_renders(self):
         p = pr(reviews=conn({**review(BLUE), "url": "https://x/r1"}),
                comments=conn({"url": "https://x/c1", "author": ME, "createdAt": "2026-11-01T11:00:00Z"}))
-        res = mq.evaluate_pr(p, ctx())
+        res = gates.evaluate_pr(p, ctx())
         out = {"repo": "o/r", "viewer": "antonio", "base": "main", "auto_merge_allowed": False,
                "merge_method_note": "squash (preferred)", "copilot_mode": "auto", "repo_uses_copilot": True,
                "config": {"author": "me", "update": "rebase", "rebase_fallback": "merge"}, "rules": {"required_approvals": 1},
@@ -258,33 +256,33 @@ class FailClosed(unittest.TestCase):
         return pr(reviews=conn(review(GREEN)), **kw)
 
     def test_changes_requested_decision_blocks_without_review_node(self):
-        r = mq.evaluate_pr(self.ok_pr(reviewDecision="CHANGES_REQUESTED"), ctx())
+        r = gates.evaluate_pr(self.ok_pr(reviewDecision="CHANGES_REQUESTED"), ctx())
         self.assertEqual(r["next"], "skip")
         self.assertIn("changes requested", " ".join(r["blockers"]))
 
     def test_unknown_mergeable_does_not_pass(self):
-        r = mq.evaluate_pr(self.ok_pr(mergeable="UNKNOWN"), ctx())
+        r = gates.evaluate_pr(self.ok_pr(mergeable="UNKNOWN"), ctx())
         self.assertEqual(r["next"], "skip")
         self.assertIn("UNKNOWN", " ".join(r["blockers"]))
 
     def test_aggregate_state_wins_over_fetched_page(self):
         commits = conn({"commit": {"oid": "abc", "statusCheckRollup": {"state": "FAILURE", "contexts": {
             "totalCount": 150, "nodes": [{"__typename": "CheckRun", "name": "ci", "status": "COMPLETED", "conclusion": "SUCCESS"}]}}}})
-        self.assertEqual(mq.checks_summary(pr(commits=commits))["state"], "failure")
+        self.assertEqual(checks.checks_summary(pr(commits=commits))["state"], "failure")
         commits["nodes"][0]["commit"]["statusCheckRollup"]["state"] = "PENDING"
-        self.assertEqual(mq.checks_summary(pr(commits=commits))["state"], "pending")
+        self.assertEqual(checks.checks_summary(pr(commits=commits))["state"], "pending")
 
     def test_missing_required_check_is_pending(self):
-        self.assertEqual(mq.checks_summary(pr(), ["ci", "e2e"])["state"], "pending")
-        r = mq.evaluate_pr(self.ok_pr(), ctx(rules={"required_approvals": 0, "required_checks": ["e2e"]}))
+        self.assertEqual(checks.checks_summary(pr(), ["ci", "e2e"])["state"], "pending")
+        r = gates.evaluate_pr(self.ok_pr(), ctx(rules={"required_approvals": 0, "required_checks": ["e2e"]}))
         self.assertEqual(r["next"], "wait_checks")
-        self.assertEqual(mq.checks_summary(pr(), ["ci"])["state"], "success")
+        self.assertEqual(checks.checks_summary(pr(), ["ci"])["state"], "success")
 
     def test_truncated_labels_or_threads_block(self):
         many = {"totalCount": 101, "nodes": [{"name": "x"}] * 100}
-        self.assertEqual(mq.evaluate_pr(self.ok_pr(labels=many), ctx())["next"], "skip")
+        self.assertEqual(gates.evaluate_pr(self.ok_pr(labels=many), ctx())["next"], "skip")
         threads = {"totalCount": 120, "nodes": []}
-        self.assertEqual(mq.evaluate_pr(self.ok_pr(reviewThreads=threads), ctx())["next"], "skip")
+        self.assertEqual(gates.evaluate_pr(self.ok_pr(reviewThreads=threads), ctx())["next"], "skip")
 
 
 class FieldTest(unittest.TestCase):
@@ -375,7 +373,7 @@ class FieldTest(unittest.TestCase):
         self.assertIn("only when someone else owns the files", text)
 
     def test_code_owner_rule_explained_in_approvals(self):
-        r = mq.eval_approvals(pr(), {"code_owner_review": True})
+        r = approvals.eval_approvals(pr(), {"code_owner_review": True})
         self.assertTrue(r["ok"])
         self.assertIn("code-owner rule exists but GitHub doesn't apply it here: no CODEOWNERS file", r["detail"])
 
@@ -411,26 +409,26 @@ class SecondRun(unittest.TestCase):
         return [p101, p102, p103]
 
     def test_rebase_risk_detection(self):
-        self.assertIsNone(mq.rebase_risk(pr()))
-        self.assertIsNone(mq.rebase_risk(pr(number=7, prCommits=carried(7))))  # its own PR doesn't count
-        r = mq.rebase_risk(pr(number=102, prCommits=carried(100)))
+        self.assertIsNone(gates.rebase_risk(pr()))
+        self.assertIsNone(gates.rebase_risk(pr(number=7, prCommits=carried(7))))  # its own PR doesn't count
+        r = gates.rebase_risk(pr(number=102, prCommits=carried(100)))
         self.assertEqual(r["merged_prs"], [100])
-        self.assertEqual(mq.rebase_risk(pr(prCommits=carried(merge_commit=True)))["merge_commits"], 1)
+        self.assertEqual(gates.rebase_risk(pr(prCommits=carried(merge_commit=True)))["merge_commits"], 1)
 
     def test_predicted_conflict_switches_to_merge_update(self):
         c = self.rctx(behind={102: 3}, merge_method="squash")
-        r = mq.evaluate_pr(pr(number=102, reviews=conn(review(GREEN)), prCommits=carried(100)), c)
+        r = gates.evaluate_pr(pr(number=102, reviews=conn(review(GREEN)), prCommits=carried(100)), c)
         self.assertEqual((r["next"], r["update_method"]), ("update", "merge"))
         self.assertIn("#100", r["rebase_risk"]["reason"])
 
     def test_no_fallback_without_squash_or_when_disabled(self):
         p = pr(number=102, reviews=conn(review(GREEN)), prCommits=carried(100))
-        r = mq.evaluate_pr(p, self.rctx(behind={102: 3}, merge_method="rebase"))
+        r = gates.evaluate_pr(p, self.rctx(behind={102: 3}, merge_method="rebase"))
         self.assertEqual(r["next"], "skip")
         self.assertIn("rebase would conflict", " ".join(r["blockers"]))
         c = self.rctx(behind={102: 3}, merge_method="squash")
         c["cfg"]["rebase_fallback"] = "skip"
-        self.assertEqual(mq.evaluate_pr(p, c)["next"], "skip")
+        self.assertEqual(gates.evaluate_pr(p, c)["next"], "skip")
 
     def test_rerun_no_longer_repeats_the_failing_plan(self):
         import json
@@ -459,12 +457,12 @@ class UpdateBranchDefault(unittest.TestCase):
 
     def test_default_is_merge_commit(self):
         self.assertEqual(DEFAULTS["update"], "merge")
-        r = mq.evaluate_pr(pr(reviews=conn(review(GREEN))), ctx(behind={1: 2}))
+        r = gates.evaluate_pr(pr(reviews=conn(review(GREEN))), ctx(behind={1: 2}))
         self.assertEqual((r["next"], r["update_method"]), ("update", "merge"))
 
     def test_carried_commits_dont_matter_for_merge_update(self):
         # Only a rebase replays commits: the merge-commit update just merges main in.
-        r = mq.evaluate_pr(pr(reviews=conn(review(GREEN)), prCommits=carried(100)), ctx(behind={1: 2}))
+        r = gates.evaluate_pr(pr(reviews=conn(review(GREEN)), prCommits=carried(100)), ctx(behind={1: 2}))
         self.assertNotIn("rebase_risk", r)
         self.assertEqual(r["update_method"], "merge")
 
@@ -496,12 +494,12 @@ class ThirdRun(unittest.TestCase):
     run_status = FieldTest.run_status
 
     def test_later_prs_say_after_the_ones_above_even_when_behind(self):
-        r = mq.evaluate_pr(pr(number=103, reviews=conn(review(GREEN))), ctx(behind={103: 2}))
+        r = gates.evaluate_pr(pr(number=103, reviews=conn(review(GREEN))), ctx(behind={103: 2}))
         self.assertIn("after the PRs above land", briefing.plan_text(r, "main", later=True))
         self.assertNotIn("after the PRs above land", briefing.plan_text(r, "main", later=False))
 
     def test_behind_count_is_labelled_as_a_snapshot(self):
-        r = mq.evaluate_pr(pr(reviews=conn(review(GREEN))), ctx(behind={1: 1}))
+        r = gates.evaluate_pr(pr(reviews=conn(review(GREEN))), ctx(behind={1: 1}))
         self.assertIn("behind by 1 right now", briefing.why_text(r))
 
     def test_commits_after_copilot_review(self):
@@ -512,23 +510,23 @@ class ThirdRun(unittest.TestCase):
             {"commit": {"oid": "c3", "parents": {"totalCount": 2}}},
             {"commit": {"oid": "c4", "parents": {"totalCount": 1}}}]}
         p = pr(reviews=conn(rv), reviewThreads=conn(thread(True)), prCommits=commits)
-        cp = mq.eval_copilot(p, "auto", True, DEFAULTS)
+        cp = copilot.eval_copilot(p, ctx())
         self.assertEqual(cp["status"], "ok")
         self.assertEqual(cp["after_review"], {"commits": 3, "merges": 1})
         self.assertIn("2 new commit(s) + 1 merge(s) of the base since the Copilot review", cp["detail"])
         gone = pr(reviews=conn({**rv, "commit": {"oid": "zz"}}), reviewThreads=conn(thread(True)), prCommits=commits)
-        self.assertIn("history rewritten", mq.eval_copilot(gone, "auto", True, DEFAULTS)["detail"])
+        self.assertIn("history rewritten", copilot.eval_copilot(gone, ctx())["detail"])
 
     def test_classify_head_change(self):
-        self.assertEqual(mq.classify_head_change({"status": "ahead", "commits": [merge_commit()]}, "main"),
+        self.assertEqual(heads.classify_head_change({"status": "ahead", "commits": [merge_commit()]}, "main"),
                          {"kind": "merges_only", "count": 1})
-        self.assertEqual(mq.classify_head_change({"status": "ahead", "commits": [merge_commit("origin/main")]}, "main")["kind"],
+        self.assertEqual(heads.classify_head_change({"status": "ahead", "commits": [merge_commit("origin/main")]}, "main")["kind"],
                          "merges_only")
-        ch = mq.classify_head_change({"status": "ahead", "commits": [merge_commit(), plain_commit()]}, "main")
+        ch = heads.classify_head_change({"status": "ahead", "commits": [merge_commit(), plain_commit()]}, "main")
         self.assertEqual(ch, {"kind": "new_commits", "commits": ["fix: tweak"]})
-        self.assertEqual(mq.classify_head_change({"status": "diverged", "commits": []}, "main")["kind"], "rewritten")
+        self.assertEqual(heads.classify_head_change({"status": "diverged", "commits": []}, "main")["kind"], "rewritten")
         # a merge of some other branch is new work, not a base update
-        self.assertEqual(mq.classify_head_change({"status": "ahead", "commits": [merge_commit("feat/x")]}, "main")["kind"],
+        self.assertEqual(heads.classify_head_change({"status": "ahead", "commits": [merge_commit("feat/x")]}, "main")["kind"],
                          "new_commits")
 
     def test_head_changed_since_briefing(self):
@@ -634,14 +632,14 @@ class FifthRun(unittest.TestCase):
                   comments=conn({"url": "https://x/c", "author": ME, "createdAt": "2026-11-01T11:00:00Z"}))
 
     def test_confirm_shows_commits_copilot_never_saw(self):
-        cp = mq.eval_copilot(self.blue_with_late_commit(), "auto", True, DEFAULTS)
+        cp = copilot.eval_copilot(self.blue_with_late_commit(), ctx())
         self.assertEqual(cp["status"], "confirm")
         self.assertIn("1 new commit(s) + 2 merge(s) of the base since the Copilot review", cp["detail"])
         text = self.run_status([self.blue_with_late_commit()], fmt="brief")
         self.assertIn("1 new commit(s) arrived after the review, and Copilot hasn't seen them", text)
 
     def test_skipped_row_says_it_once(self):
-        r = mq.evaluate_pr(pr(number=652), ctx())  # no Copilot review, none requested
+        r = gates.evaluate_pr(pr(number=652), ctx())  # no Copilot review, none requested
         self.assertEqual(r["next"], "skip")
         self.assertEqual(briefing.why_text(r).count("none requested"), 1)
 
@@ -656,22 +654,22 @@ class FifthRun(unittest.TestCase):
                "commit": {"message": "Merge origin/main into av/family-loans"}}
         cmp_ = {"status": "ahead", "commits": [odd]}
         # message alone doesn't match the standard git wording...
-        self.assertEqual(mq.classify_head_change(cmp_, "main")["kind"], "new_commits")
+        self.assertEqual(heads.classify_head_change(cmp_, "main")["kind"], "new_commits")
         # ...but its second parent is in main's history: it is a merge of the base
-        self.assertEqual(mq.classify_head_change(cmp_, "main", in_base=lambda s: s == "mainsha"),
+        self.assertEqual(heads.classify_head_change(cmp_, "main", in_base=lambda s: s == "mainsha"),
                          {"kind": "merges_only", "count": 1})
         # a merge of another branch stays new work, whatever its message says
         fake = {"sha": "x", "parents": [{"sha": "feat"}, {"sha": "other"}],
                 "commit": {"message": "Merge branch 'main' into feat"}}
-        self.assertEqual(mq.classify_head_change({"status": "ahead", "commits": [fake]}, "main",
+        self.assertEqual(heads.classify_head_change({"status": "ahead", "commits": [fake]}, "main",
                                                  in_base=lambda s: False)["kind"], "new_commits")
 
     def test_confirm_plan_skips_update_when_up_to_date(self):
-        r = mq.evaluate_pr(self.blue_with_late_commit(), ctx(behind={655: 0}))
+        r = gates.evaluate_pr(self.blue_with_late_commit(), ctx(behind={655: 0}))
         self.assertEqual(r["next"], "confirm")
         self.assertEqual(briefing.plan_text(r, "main", later=False), "ASK YOU first (Copilot), then merge")
         self.assertIn("update with main", briefing.plan_text(r, "main", later=True))
-        r = mq.evaluate_pr(self.blue_with_late_commit(), ctx(behind={655: 2}))
+        r = gates.evaluate_pr(self.blue_with_late_commit(), ctx(behind={655: 2}))
         self.assertIn("update with main", briefing.plan_text(r, "main", later=False))
 
 
@@ -721,12 +719,12 @@ class SeventhRun(unittest.TestCase):
 
     def test_base_commits_brought_in_by_a_merge_are_not_new_work(self):
         in_base = lambda sha: sha in {"m652", "m0"}
-        self.assertEqual(mq.classify_head_change(self.merge_with_main_commits(), "main", in_base=in_base),
+        self.assertEqual(heads.classify_head_change(self.merge_with_main_commits(), "main", in_base=in_base),
                          {"kind": "merges_only", "count": 1})
         # a real new commit on top is still caught
         cmp_ = self.merge_with_main_commits()
         cmp_["commits"].append({"sha": "own", "parents": [{"sha": "5ef59a4"}], "commit": {"message": "feat: more"}})
-        self.assertEqual(mq.classify_head_change(cmp_, "main", in_base=in_base),
+        self.assertEqual(heads.classify_head_change(cmp_, "main", in_base=in_base),
                          {"kind": "new_commits", "commits": ["feat: more"]})
 
     def test_end_to_end_merge_of_main_mid_run_goes_ahead(self):
@@ -826,21 +824,21 @@ class EighthRun(unittest.TestCase):
         cmp_ = {"status": "ahead", "commits": [{"sha": "r1", "parents": [{"sha": "f"}, {"sha": "m"}],
                                                 "commit": {"message": "Merge origin/main into feature"}}]}
         in_base = lambda sha: sha == "m"
-        self.assertEqual(mq.classify_head_change(cmp_, "main", in_base, merge_checker=lambda s, p: "clean")["kind"],
+        self.assertEqual(heads.classify_head_change(cmp_, "main", in_base, merge_checker=lambda s, p: "clean")["kind"],
                          "merges_only")
-        ch = mq.classify_head_change(cmp_, "main", in_base, merge_checker=lambda s, p: "resolved")
+        ch = heads.classify_head_change(cmp_, "main", in_base, merge_checker=lambda s, p: "resolved")
         self.assertEqual(ch["kind"], "new_commits")
         self.assertIn("conflicts resolved by hand", ch["commits"][0])
-        ch = mq.classify_head_change(cmp_, "main", in_base, merge_checker=lambda s, p: None)
+        ch = heads.classify_head_change(cmp_, "main", in_base, merge_checker=lambda s, p: None)
         self.assertEqual(ch, {"kind": "merges_only", "count": 1, "unchecked_merges": 1})
 
     def test_hand_resolved_merge_after_copilot_review_is_flagged(self):
         commits = {"totalCount": 2, "nodes": [
             {"commit": {"oid": "c1", "parents": {"totalCount": 1, "nodes": [{"oid": "c0"}]}}},
             {"commit": {"oid": "r1", "parents": {"totalCount": 2, "nodes": [{"oid": "c1"}, {"oid": "m"}]}}}]}
-        ar = mq.commits_after_review(pr(prCommits=commits), "c1", merge_checker=lambda s, p: "resolved")
+        ar = copilot.commits_after_review(pr(prCommits=commits), "c1", merge_checker=lambda s, p: "resolved")
         self.assertEqual(ar, {"commits": 1, "merges": 1, "hand_merges": 1})
-        self.assertIn("conflicts resolved by hand", mq.after_review_text(ar))
+        self.assertIn("conflicts resolved by hand", copilot.after_review_text(ar))
 
     def test_shared_files_warned_in_briefing(self):
         f = lambda *ps: {"totalCount": len(ps), "nodes": [{"path": x} for x in ps]}
@@ -857,7 +855,7 @@ class EighthRun(unittest.TestCase):
 
     def test_retargeted_pr_explains_missing_copilot(self):
         moved = conn({"createdAt": "2026-11-20T10:00:00Z", "previousRefName": "av/base", "currentRefName": "main"})
-        cp = mq.eval_copilot(pr(timelineItems=moved), "auto", True, DEFAULTS)
+        cp = copilot.eval_copilot(pr(timelineItems=moved), ctx())
         self.assertEqual(cp["status"], "missing")
         self.assertIn("opened against `av/base` and moved to `main`", cp["detail"])
 
@@ -894,8 +892,8 @@ class NinthRun(unittest.TestCase):
             {"commit": {"oid": "c1", "parents": {"totalCount": 1, "nodes": [{"oid": "c0"}]}}},
             {"commit": {"oid": "r1", "parents": {"totalCount": 2, "nodes": [{"oid": "c1"}, {"oid": "m"}]}}}]}
         c = ctx(behind={665: 0})
-        c["cfg"]["_merge_checker"] = lambda s, p: "resolved"
-        r = mq.evaluate_pr(pr(number=665, reviews=conn(rv), prCommits=commits), c)
+        c["merge_checker"] = lambda s, p: "resolved"
+        r = gates.evaluate_pr(pr(number=665, reviews=conn(rv), prCommits=commits), c)
         self.assertIn("conflicts resolved by hand since the Copilot review", " ".join(r["warnings"]))
         self.assertEqual(briefing.why_text(r).count("resolved by hand"), 1)  # said once in the table
 
@@ -920,16 +918,16 @@ class TenthRun(unittest.TestCase):
         return pr(number=n, reviews=conn(rv), reviewThreads=conn(thread(True)), prCommits=commits)
 
     def test_commits_since_review_are_a_warning_said_once(self):
-        r = mq.evaluate_pr(self.reviewed_then_fixed(), ctx(behind={598: 0}))
+        r = gates.evaluate_pr(self.reviewed_then_fixed(), ctx(behind={598: 0}))
         self.assertIn("1 new commit(s) since the Copilot review", " ".join(r["warnings"]))
         self.assertEqual(briefing.why_text(r).count("since the Copilot review"), 1)
 
     def test_missing_copilot_despite_the_rule(self):
         c = ctx(rules={"required_approvals": 0, "copilot_review": {"review_on_push": False, "review_drafts": False}})
-        r = mq.evaluate_pr(pr(number=600), c)
+        r = gates.evaluate_pr(pr(number=600), c)
         self.assertIn("a branch rule should have requested it, but it never started on this PR", " ".join(r["blockers"]))
         # without the rule the old wording stays
-        r = mq.evaluate_pr(pr(number=600), ctx())
+        r = gates.evaluate_pr(pr(number=600), ctx())
         self.assertIn("(repo normally gets one)", " ".join(r["blockers"]))
 
     def test_all_heads_cover_queued_and_excluded(self):
@@ -945,7 +943,7 @@ class TenthRun(unittest.TestCase):
                {"number": 600, "title": "y", "headRefOid": "2222222abc"},
                {"number": 610, "title": "chore(release): v1.57.0", "headRefOid": "r", "author": {"login": "av-automation"},
                 "baseRefName": "main"}]
-        d = mq.diff_heads(before, now)
+        d = heads.diff_heads(before, now)
         self.assertEqual(d["changed"], [{"number": 599, "title": "x", "was": "1111111", "now": "f3e972c"}])
         self.assertEqual([a["number"] for a in d["appeared"]], [610])
         self.assertEqual(d["closed_or_merged"], [598])
@@ -978,10 +976,10 @@ class SecondCopilotReview(unittest.TestCase):
         old = review(BLUE, at="2026-11-01T10:00:00Z", rid="R1")
         new = review(BLUE, at="2026-11-02T10:00:00Z", rid="R2")
         # confirmed R1, but R2 is now the latest: ask again
-        cp = mq.eval_copilot(self.blue_pr([old, new]), "auto", True, DEFAULTS, confirmed="R1")
+        cp = copilot.eval_copilot(self.blue_pr([old, new]), ctx(confirmed={656: "R1"}))
         self.assertEqual(cp["status"], "confirm")
         self.assertIn("newer Copilot review arrived", cp["detail"])
-        self.assertEqual(mq.eval_copilot(self.blue_pr([old, new]), "auto", True, DEFAULTS, confirmed="R2")["status"], "ok")
+        self.assertEqual(copilot.eval_copilot(self.blue_pr([old, new]), ctx(confirmed={656: "R2"}))["status"], "ok")
 
     def test_confirmed_needs_review_ids(self):
         self.assertEqual(mq.parse_confirmed(["656=PRR_abc 14=PRR_def"]), {656: "PRR_abc", 14: "PRR_def"})
@@ -996,11 +994,11 @@ class SecondCopilotReview(unittest.TestCase):
 
     def test_failed_compare_is_not_an_update(self):
         c = ctx(behind={1: None})
-        r = mq.evaluate_pr(pr(reviews=conn(review(GREEN))), c)
+        r = gates.evaluate_pr(pr(reviews=conn(review(GREEN))), c)
         self.assertEqual(r["next"], "skip")
         self.assertIn("can't tell whether it is up to date", " ".join(r["blockers"]))
         c["cfg"]["update"] = "none"
-        self.assertEqual(mq.evaluate_pr(pr(reviews=conn(review(GREEN))), c)["next"], "skip")
+        self.assertEqual(gates.evaluate_pr(pr(reviews=conn(review(GREEN))), c)["next"], "skip")
 
     def test_missing_approved_head_skips_the_pr(self):
         import json
@@ -1047,11 +1045,11 @@ class SecondCopilotReview(unittest.TestCase):
         self.assertIn("shared-files check only saw the first 100", " ".join(out["queue"][0]["warnings"]))
         big = {"totalCount": 150, "nodes": [{"commit": {"oid": "c1", "parents": {"totalCount": 1},
                                                         "associatedPullRequests": {"totalCount": 0, "nodes": []}}}]}
-        self.assertTrue(mq.rebase_risk(pr(prCommits=big))["unknown"])
-        self.assertEqual(mq.commits_after_review(pr(prCommits=big), "c1"), {"truncated": True})
+        self.assertTrue(gates.rebase_risk(pr(prCommits=big))["unknown"])
+        self.assertEqual(copilot.commits_after_review(pr(prCommits=big), "c1"), {"truncated": True})
         lots = {"totalCount": 1, "nodes": [{"commit": {"oid": "c1", "parents": {"totalCount": 1},
                                                        "associatedPullRequests": {"totalCount": 9, "nodes": []}}}]}
-        self.assertTrue(mq.rebase_risk(pr(prCommits=lots))["unknown"])
+        self.assertTrue(gates.rebase_risk(pr(prCommits=lots))["unknown"])
 
     def test_no_merge_method_nothing_actionable(self):
         import json
@@ -1064,7 +1062,7 @@ class SecondCopilotReview(unittest.TestCase):
         hist = {"repository": {"pullRequests": {"nodes": [
             {"reviews": {"totalCount": 150, "nodes": [{"author": {"login": "bob"}}]}}]}}}
         with mock.patch.object(github, "graphql", return_value=hist):
-            self.assertTrue(mq.repo_uses_copilot("o/r", []))
+            self.assertTrue(copilot.repo_uses_copilot("o/r", []))
         hist["repository"]["pullRequests"]["nodes"][0]["reviews"]["totalCount"] = 1
         with mock.patch.object(github, "graphql", return_value=hist):
-            self.assertFalse(mq.repo_uses_copilot("o/r", []))
+            self.assertFalse(copilot.repo_uses_copilot("o/r", []))
