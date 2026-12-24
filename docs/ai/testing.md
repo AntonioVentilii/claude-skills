@@ -7,6 +7,8 @@
   `classify_head_change`, `print_brief` and the rest) on pull requests built by the builders in
   [`reusability.md`](./reusability.md#merge-queue-teststest_mqpy). No test calls `gh` or GitHub; the
   few that need git build a throwaway repository with `git_repo_with_merges()`.
+- **The checks of the gate**: `test_check_limits.py` and `test_check_skills.py`, next to the scripts
+  they test in [`.github/scripts/`](../../.github/scripts/).
 - **The shape of every skill**: [`check_skills.py`](../../.github/scripts/check_skills.py) (`make skills`).
 - **The meaning of skill text** (`SKILL.md`, references, help pages) has no automatic test. Read the change as the
   model would, top to bottom, and check that every path it names exists inside the skill's folder.
