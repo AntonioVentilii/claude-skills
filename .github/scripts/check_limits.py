@@ -46,8 +46,10 @@ def growth(kind: str, baseline: dict[str, int], base: dict[str, int]) -> list[st
 
 
 def tracked_files() -> list[str]:
-    out = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    return [p for p in out.splitlines() if Path(p).suffix in TEXT_SUFFIXES]
+    # -z: without it git quotes a name with an accent, and the file would go unchecked.
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    paths = [p for p in out.split("\0") if p and Path(p).suffix in TEXT_SUFFIXES]
+    return [p for p in paths if (ROOT / p).exists()]  # deleted, and not yet committed
 
 
 def line_limit(path: str) -> int | None:
