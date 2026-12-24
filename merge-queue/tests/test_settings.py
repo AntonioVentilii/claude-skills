@@ -53,6 +53,11 @@ class Config(unittest.TestCase):
             with self.assertRaisesRegex(arguments.UsageError, "o/r", msg=f"{key}: {value}"):
                 self.load(json.dumps({"repos": {"o/r": {key: value}}}))
 
+    def test_a_typo_in_the_entry_of_another_repository_is_refused_too(self) -> None:
+        with self.assertRaisesRegex(arguments.UsageError, "other/repo.*copliot"):
+            self.load('{"repos": {"other/repo": {"copliot": "required"}}}')
+        self.load('{"repos": {"_other/repo": {"copliot": "required"}}}')
+
     def test_names_are_read_as_github_reads_them(self) -> None:
         cfg = self.load('{"repos": {"O/*": {"method": "merge"}, "O/R": {"author": ["@alice", "me"]}}}')
         self.assertEqual((cfg["method"], cfg["author"]), ("merge", ["alice", "me"]))
