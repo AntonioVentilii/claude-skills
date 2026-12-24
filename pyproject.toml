@@ -29,7 +29,6 @@ max-complexity = 10
 python_version = "3.10"
 strict = true
 mypy_path = "merge-queue/scripts"
-files = ["merge-queue/scripts", "merge-queue/tests", ".github/scripts"]
 
 # Baseline: the error codes these modules raised when the gate arrived. Remove a code once its
 # last case is fixed; a new module gets no entry.

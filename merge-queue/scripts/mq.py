@@ -37,8 +37,6 @@ from rules import choose_method, fetch_rules
 from settings import apply_cli_overrides, load_config
 from table import table_lines
 
-CHECK_FAIL = {"FAILURE", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE", "STALE", "ERROR"}
-
 
 def cmd_changes(a) -> int:
     before = parse_heads(a.heads)
