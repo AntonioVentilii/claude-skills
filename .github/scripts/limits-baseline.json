@@ -1,7 +1,7 @@
 {
   "lines": {
-    "merge-queue/scripts/mq.py": 1556,
-    "merge-queue/tests/test_mq.py": 1075
+    "merge-queue/scripts/mq.py": 1177,
+    "merge-queue/tests/test_mq.py": 1074
   },
   "dashes": {}
 }

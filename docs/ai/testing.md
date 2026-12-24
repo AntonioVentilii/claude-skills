@@ -7,6 +7,10 @@
   `classify_head_change`, `print_brief` and the rest) on pull requests built by the builders in
   [`reusability.md`](./reusability.md#merge-queue-teststest_mqpy). No test calls `gh` or GitHub; the
   few that need git build a throwaway repository with `git_repo_with_merges()`.
+- **How the scripts call GitHub**: [`test_github.py`](../../merge-queue/tests/test_github.py) checks the
+  `gh` command line with only the process replaced, and
+  [`test_pull_requests.py`](../../merge-queue/tests/test_pull_requests.py) the paging, on a fake of
+  GitHub's answers.
 - **The checks of the gate**: `test_check_limits.py` and `test_check_skills.py`, next to the scripts
   they test in [`.github/scripts/`](../../.github/scripts/).
 - **The shape of every skill**: [`check_skills.py`](../../.github/scripts/check_skills.py) (`make skills`).
@@ -15,6 +19,9 @@
 
 ## How to write a test
 
+- A module has its own `test_<module>.py`, which imports it from
+  [`context.py`](../../merge-queue/tests/context.py). `test_mq.py` holds the tests of what is still in
+  `mq.py`.
 - Put it in the `TestCase` class of its gate, or in a new class named after the case it covers.
 - Build the input with `pr(...)`, `review(...)`, `thread(...)` and `ctx(...)`, changing only the
   fields the case is about, and assert on `next`, `blockers` or the text the user sees.
