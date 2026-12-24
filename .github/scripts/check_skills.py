@@ -13,26 +13,34 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
+FRONTMATTER = re.compile(r"\A---\n(.*?\n)---\n", re.S)
+BLOCK_HEADER = re.compile(r"[>|][+\-1-9]{0,2}")
+COMMENT = re.compile(r"(?:^|(?<=\s))#.*", re.M)
+EMPTY = {"", '""', "''", "~", "null"}
 
 
-def frontmatter_keys(text: str) -> dict[str, str]:
-    match = FRONTMATTER.match(text)
-    if not match:
-        return {}
-    pairs = (line.split(":", 1) for line in match.group(1).splitlines() if re.match(r"^[a-z-]+:", line))
-    return {key: value.strip() for key, value in pairs}
+def field(frontmatter: str, key: str) -> str | None:
+    """The text of a top-level key, on its line or on the indented lines below;
+    None when it is missing, empty or given twice."""
+    found = re.findall(rf"^{key}:(?!\S)(.*)\n((?:(?:[ \t].*)?\n)*)", frontmatter, re.M)
+    if len(found) != 1:
+        return None
+    line, below = found[0]
+    line = COMMENT.sub("", line).strip()
+    text = below.strip() if BLOCK_HEADER.fullmatch(line) else f"{line} {COMMENT.sub('', below)}".strip()
+    return None if text.lower() in EMPTY else text
 
 
 def problems(skill: Path, readme: str) -> list[str]:
     name = skill.name
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
-    keys = frontmatter_keys(text)
+    match = FRONTMATTER.match(text)
+    frontmatter = match[1] if match else ""
     found = []
-    if keys.get("name") != name:
-        found.append(f"{name}/SKILL.md: frontmatter name is {keys.get('name')!r}, expected {name!r}")
-    if "description" not in keys:
-        found.append(f"{name}/SKILL.md: frontmatter has no description")
+    if field(frontmatter, "name") != name:
+        found.append(f"{name}/SKILL.md: the frontmatter needs `name: {name}`, once")
+    if not field(frontmatter, "description"):
+        found.append(f"{name}/SKILL.md: the frontmatter needs one description, with text")
     if not re.search(r"^## Help$", text, re.M):
         found.append(f"{name}/SKILL.md: no '## Help' section")
     if not (skill / "references" / "help.md").is_file():
