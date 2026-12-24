@@ -35,9 +35,9 @@ def check_run(conclusion: str | None = "SUCCESS", name: str = "ci") -> Json:
     return {"__typename": "CheckRun", "name": name, "status": done, "conclusion": conclusion}
 
 
-def head_checks(contexts: Json, state: str | None = None) -> Json:
+def head_checks(contexts: Json, state: str | None = None, oid: str = "abc") -> Json:
     """`commits` of a PR whose head has these checks."""
-    return conn({"commit": {"oid": "abc", "statusCheckRollup": {"state": state, "contexts": contexts}}})
+    return conn({"commit": {"oid": oid, "statusCheckRollup": {"state": state, "contexts": contexts}}})
 
 
 def pr(**changes: Any) -> Json:
@@ -64,7 +64,7 @@ def pr(**changes: Any) -> Json:
         "reviews": conn(),
         "comments": conn(),
         "reviewThreads": conn(),
-        "commits": head_checks(conn(check_run()), "SUCCESS"),
+        "commits": head_checks(conn(check_run()), "SUCCESS", changes.get("headRefOid", "abc")),
     }
     return {**base, **changes}
 
@@ -175,7 +175,7 @@ def fake_rest(
             return True, {"status": state, "commits": [{"sha": c} for c in base_commits]}
         if "/compare/" in path and compare is not None:
             return True, compare
-        return False, "404"
+        return False, "gh: Branch not protected (HTTP 404)"
 
     return rest
 

@@ -78,7 +78,8 @@ class Waits(unittest.TestCase):
         self.assertEqual((code, report["result"], waited), (2, "pending", 60))
 
     def test_no_ci_is_believed_after_the_settle_time(self) -> None:
-        code, report, waited = self.run_on([pr(commits=conn())], "wait-checks", "--settle-sec", "90")
+        no_ci = pr(commits=conn({"commit": {"oid": "abc", "statusCheckRollup": None}}))
+        code, report, waited = self.run_on([no_ci], "wait-checks", "--settle-sec", "90")
         self.assertEqual((code, report["result"]), (0, "none"))
         self.assertGreaterEqual(waited, 90)
 

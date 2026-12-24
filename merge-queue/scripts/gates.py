@@ -197,16 +197,16 @@ def _block_on_update(pr: dict[str, Any], ctx: dict[str, Any], res: dict[str, Any
 def _next(pr: dict[str, Any], ctx: dict[str, Any], res: dict[str, Any]) -> str:
     if res["blockers"]:
         return "skip"
-    if res["gates"]["copilot"]["status"] == "confirm":
-        # Everything else is fine; only the user can say whether the comments
-        # after the blue/yellow review actually resolve it.
-        return "confirm"
     needs_update = _block_on_update(pr, ctx, res)
     checks = res["gates"]["checks"]
     if not res["blockers"] and not needs_update and checks["state"] == "failure":
         res["blockers"].append("CI failing: " + ", ".join(checks["failing"]))
     if res["blockers"]:
         return "skip"
+    if res["gates"]["copilot"]["status"] == "confirm":
+        # Everything else is fine; only the user can say whether the comments
+        # after the blue/yellow review actually resolve it.
+        return "confirm"
     if needs_update:
         return "update"
     return "wait_checks" if checks["state"] == "pending" else "merge"

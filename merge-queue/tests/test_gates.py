@@ -45,6 +45,16 @@ class NextStep(unittest.TestCase):
         pending = head_checks(conn(check_run(None), vercel))
         self.assertEqual(gates.evaluate_pr(reviewed(commits=pending), ctx())["next"], "wait_checks")
 
+    def test_the_user_is_asked_only_when_the_answer_can_matter(self) -> None:
+        asked = {"reviews": conn(review(BLUE)), "comments": conn(comment())}
+        red = pr(**asked, commits=head_checks(conn(check_run("FAILURE"))))
+        self.assertEqual(gates.evaluate_pr(red, ctx())["next"], "skip")
+        self.assertEqual(gates.evaluate_pr(pr(**asked), ctx(behind={1: None}))["next"], "skip")
+        fork = pr(**asked, isCrossRepository=True, maintainerCanModify=False)
+        self.assertEqual(gates.evaluate_pr(fork, ctx(behind={1: 2}))["next"], "skip")
+        # an update runs CI again, so a red one is no reason to skip yet
+        self.assertEqual(gates.evaluate_pr(red, ctx(behind={1: 2}))["next"], "confirm")
+
     def test_blue_confirm_flow(self) -> None:
         p = pr(reviews=conn(review(BLUE)), comments=conn(comment(ME)))
         self.assertEqual(gates.evaluate_pr(p, ctx())["next"], "confirm")

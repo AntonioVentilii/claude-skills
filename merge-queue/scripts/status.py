@@ -19,15 +19,17 @@ from settings import apply_cli_overrides, load_config, who_is_me
 
 MERGEABLE_RETRIES = (2, 4, 6)  # seconds
 SHOWN_SETTINGS = ("author", "copilot", "update", "method", "wait_timeout_minutes", "auto_merge", "rebase_fallback")
+NO_LIST = "the list of open PRs couldn't be read: PRs stacked on these ones may be missing from the warnings"
 CAN_WRITE = ("WRITE", "MAINTAIN", "ADMIN")
 
 
-def _settle_mergeability(repo: str, base: str, prs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """GitHub computes mergeability lazily: the first read is often UNKNOWN."""
+def _settle_mergeability(repo: str, prs: list[dict[str, Any]], ctx: dict[str, Any]) -> list[dict[str, Any]]:
+    """GitHub computes mergeability lazily: the first read is often UNKNOWN.
+    Worth waiting for only on the PRs that belong to the queue."""
     settled = []
     for pr in prs:
         for delay in MERGEABLE_RETRIES:
-            if pr.get("mergeable") != "UNKNOWN" or pr.get("baseRefName") != base:
+            if pr.get("mergeable") != "UNKNOWN" or exclusion(pr, ctx):
                 break
             time.sleep(delay)
             pr = fetch_one(repo, pr["number"])
@@ -74,12 +76,13 @@ def _check_heads(queue: list[dict[str, Any]], approved: dict[int, str], ctx: dic
     return [r["number"] for r in unchecked]
 
 
-def _every_open(repo: str, prs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """With --pr, stacked PRs are among those not read: ask for all of them."""
+def _every_open(repo: str) -> list[dict[str, Any]] | None:
+    """With --pr, stacked PRs are among those not read: ask for all of them.
+    They only make a warning, so not getting them (None) becomes a note."""
     try:
         return open_prs(repo)
     except github.GhError:
-        return prs
+        return None
 
 
 def _notes(repo: str, meta: dict[str, Any], ctx: dict[str, Any], method_note: str, unchecked: list[int]) -> list[str]:
@@ -93,6 +96,11 @@ def _notes(repo: str, meta: dict[str, Any], ctx: dict[str, Any], method_note: st
         ),
         (unchecked, f"no approved head given for {refs}: their head was NOT checked against the briefing"),
         (permission not in CAN_WRITE, f"viewer permission is {permission}: you cannot update or merge here"),
+        (
+            ctx["rules"]["protection_hidden"],
+            f"only an admin can read the classic protection of `{ctx['base']}`: what it asks, if anything, isn't"
+            " listed here, and GitHub still enforces it",
+        ),
         (
             ctx["rules"].get("merge_queue"),
             "this branch has a native GitHub merge queue: `gh pr merge --auto` will enqueue instead of merging",
@@ -117,7 +125,6 @@ def read_status(a: argparse.Namespace) -> dict[str, Any]:
     # Only PRs into the repository's default branch are ever queued (by design).
     base = (meta.get("defaultBranchRef") or {}).get("name") or "main"
     rules = fetch_rules(repo, base)
-    prs = _settle_mergeability(repo, base, prs)
     detects = cfg["copilot"] == "auto"
     method, method_note = choose_method(meta, rules, cfg["method"])
     ctx = {
@@ -133,12 +140,14 @@ def read_status(a: argparse.Namespace) -> dict[str, Any]:
         # tell clean ones from conflicts resolved by hand (GitHub's API can't).
         "merge_checker": make_merge_checker(repo),
     }
+    prs = _settle_mergeability(repo, prs, ctx)
     results = _judge(repo, prs, ctx)
     if not only:
         results.sort(key=lambda r: r["number"])
     queue = [r for r in results if r["next"] != "excluded"]
     unchecked = _check_heads(queue, approved, ctx, repo)
-    note_dependents(queue, _every_open(repo, prs) if only else prs, base)
+    every_open = _every_open(repo) if only else prs
+    note_dependents(queue, prs if every_open is None else every_open, base)
     note_overlaps(queue, prs)
     if not method:
         _stop(queue, "no merge method is allowed by the repo settings and branch rules")
@@ -157,7 +166,7 @@ def read_status(a: argparse.Namespace) -> dict[str, Any]:
         "repo_uses_copilot": ctx["repo_uses_copilot"] if detects else None,
         "config": {k: cfg[k] for k in SHOWN_SETTINGS},
         "rules": rules,
-        "notes": _notes(repo, meta, ctx, method_note, unchecked),
+        "notes": _notes(repo, meta, ctx, method_note, unchecked) + ([NO_LIST] if every_open is None else []),
         "queue": queue,
         "excluded": [
             {"number": r["number"], "title": r["title"], "author": r["author"], "reason": r["excluded"]}

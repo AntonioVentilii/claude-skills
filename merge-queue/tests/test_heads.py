@@ -30,6 +30,13 @@ class NewCommits(unittest.TestCase):
         # a merge of some other branch is new work, not a base update
         self.assertEqual(classify(merge_commit("feat/x"))["kind"], "new_commits")
 
+    def test_commits_github_does_not_list_are_not_vouched_for(self) -> None:
+        compare = {"status": "ahead", "total_commits": 2, "commits": [merge_commit()]}
+        ch = heads.classify_head_change(compare, "main")
+        self.assertEqual(ch["kind"], "unverified")
+        self.assertIn("1 of its 2", ch["error"])
+        self.assertEqual(heads.classify_head_change({**compare, "total_commits": 1}, "main")["kind"], "merges_only")
+
     def test_merge_of_base_recognised_by_parents(self) -> None:
         odd = {
             "sha": "6443ff7",

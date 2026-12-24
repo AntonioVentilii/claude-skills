@@ -66,9 +66,29 @@ def _add_protection(rules: dict[str, Any], protection: dict[str, Any]) -> None:
     rules["linear_history"] |= bool(part("required_linear_history").get("enabled"))
 
 
+# How GitHub says that there is no classic protection. Any other refusal is about
+# who is asking: only an admin can read it.
+NO_PROTECTION = ("Branch not protected", github.NOT_ON_THIS_PLAN)
+
+
+def _read(path: str, *, admins_only: bool = False) -> tuple[Any, str]:
+    """(data, ""), or (None, what GitHub said) when there is nothing to see, or
+    nothing that anyone but an admin may see."""
+    ok, data = github.rest(path)
+    if ok:
+        return data, ""
+    said = str(data)
+    # Everyone who can read the repository can read its rulesets: only the plan
+    # explains their absence.
+    if github.off_plan(said) or (admins_only and github.nothing_to_see(said)):
+        return None, said
+    raise github.GhError(f"can't read the rules of the base branch: {said}")
+
+
 def fetch_rules(repo: str, base: str) -> dict[str, Any]:
-    """Merge rulesets + classic branch protection into one summary. Best effort:
-    on private repos without a paid plan neither exists, and that is fine."""
+    """Merge rulesets + classic branch protection into one summary. On private
+    repos without a paid plan neither exists, and that is fine; not being able
+    to read them is an error."""
     rules: dict[str, Any] = {
         "required_approvals": 0,
         "code_owner_review": False,
@@ -80,15 +100,17 @@ def fetch_rules(repo: str, base: str) -> dict[str, Any]:
         "merge_queue": False,
         "sources": [],
         "copilot_review": None,  # ruleset that has GitHub request Copilot reviews
+        "protection_hidden": False,  # classic protection may exist, but this user can't read it
         "other": [],  # rules GitHub enforces that the queue doesn't model itself
     }
-    ok, rulesets = github.rest(f"repos/{repo}/rules/branches/{base}?per_page=100")
-    if ok and isinstance(rulesets, list) and rulesets:
+    rulesets, _ = _read(f"repos/{repo}/rules/branches/{base}?per_page=100")
+    if rulesets:
         rules["sources"].append("rulesets")
         for r in rulesets:
             _add_rule(rules, r.get("type"), r.get("parameters") or {})
-    ok, protection = github.rest(f"repos/{repo}/branches/{base}/protection")
-    if ok and isinstance(protection, dict):
+    protection, said = _read(f"repos/{repo}/branches/{base}/protection", admins_only=True)
+    rules["protection_hidden"] = bool(said) and not any(none in said for none in NO_PROTECTION)
+    if protection:
         rules["sources"].append("branch-protection")
         _add_protection(rules, protection)
     rules["required_checks"] = sorted({c for c in rules["required_checks"] if c})

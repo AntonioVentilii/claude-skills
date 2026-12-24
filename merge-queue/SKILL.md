@@ -133,7 +133,9 @@ so fix the command. If someone else pushes to a PR during the run:
   in the report. A merge counts as "of the base" when one of its parents is in
   the base's history, whatever its commit message says. A merge of the base
   whose conflicts were **resolved by hand** (or that changes anything beyond
-  the merge) is new code nobody approved: it counts as a new commit;
+  the merge) is new code nobody approved: it counts as a new commit. When it
+  brings in more commits than GitHub lists (250), it can't be checked, and the
+  PR is skipped;
 - if it adds new commits, or rewrites the branch, the PR is skipped as "not
   what you approved". It goes in the queue of the next run.
 
@@ -165,7 +167,7 @@ In order, for each PR. Any failure → `next: skip` with the reason in `blockers
 2. **Ready for review.** Drafts, hold labels (`do-not-merge`, `wip`, `hold`,
    `blocked`, …) and `[WIP]` titles are skipped.
 3. **Copilot review arrived and handled** (when the repo uses Copilot; `auto`
-   detects it from this and recent PRs). **The skill never requests a Copilot
+   detects it from the open and the recent PRs). **The skill never requests a Copilot
    review**: if none arrived it only reports it ("none requested" or "requested,
    not arrived yet") and skips. The latest Copilot review's verdict decides:
    - 🟢 *Approval recommended*: OK once every Copilot thread is resolved.

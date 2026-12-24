@@ -75,13 +75,18 @@ def classify_head_change(
     """compare = REST compare <approved head>...<current head>. Returns
     {"kind": "rewritten"} (force-push: the approved head isn't an ancestor),
     {"kind": "merges_only", "count": n} (only merges of the base were added,
-    e.g. someone pressed Update branch), or {"kind": "new_commits", "commits":
-    [headline, ...]} (new work nobody approved)."""
+    e.g. someone pressed Update branch), {"kind": "new_commits", "commits":
+    [headline, ...]} (new work nobody approved), or {"kind": "unverified",
+    "error": why} (more commits than GitHub lists)."""
     if compare.get("status") not in ("ahead", "identical"):
         return {"kind": "rewritten", "status": compare.get("status")}
+    listed = compare.get("commits") or []
+    if compare.get("total_commits", 0) > len(listed):
+        error = f"GitHub lists only {len(listed)} of its {compare['total_commits']} commits"
+        return {"kind": "unverified", "error": error}
     new: list[str] = []
     merges, unchecked = 0, 0
-    for c in compare.get("commits") or []:
+    for c in listed:
         # The compare lists every commit reachable from the new head but not
         # from the approved one, so a merge of the base brings the base's own
         # commits along: those are already in the base, not new work.

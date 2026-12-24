@@ -1,8 +1,9 @@
 """A whole `status` run, from the answers of GitHub to the JSON."""
 
 import unittest
+from unittest import mock
 
-from context import github
+from context import github, status
 from support import (
     GREEN,
     MAIN_MERGED_IN,
@@ -140,6 +141,18 @@ class ApprovedHeads(unittest.TestCase):
         self.assertNotEqual(q[651]["next"], "skip")
 
 
+class Mergeability(unittest.TestCase):
+    def test_only_the_prs_of_the_queue_are_waited_for(self) -> None:
+        prs = [reviewed(number=1, mergeable="UNKNOWN"), pr(number=2, mergeable="UNKNOWN", title="chore: release 1.0.0")]
+        with (
+            mock.patch.object(status.time, "sleep") as slept,
+            mock.patch.object(status, "fetch_one", return_value=reviewed(number=1)) as again,
+        ):
+            out = status_json(prs)
+        self.assertEqual((slept.call_count, again.call_args.args), (1, ("o/r", 1)))
+        self.assertEqual(by_number(out)[1]["next"], "merge")
+
+
 class Queue(unittest.TestCase):
     def test_rerun_no_longer_repeats_the_failing_plan(self) -> None:
         p = [reviewed(number=101), reviewed(number=102, prCommits=carried(100))]
@@ -195,3 +208,4 @@ class Queue(unittest.TestCase):
         prs = [reviewed(number=1, headRefName="a"), reviewed(number=2, baseRefName="a")]
         out = status_json(prs, only=[1, 2], open_prs=github.GhError("HTTP 502"))
         self.assertEqual(by_number(out)[1]["dependents"], [2])
+        self.assertIn("couldn't be read", " ".join(out["notes"]))
