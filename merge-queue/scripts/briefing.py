@@ -136,8 +136,6 @@ def _enforced(rules: dict[str, Any], base: str) -> str:
         return "none that the queue checks itself (the others are below)"
     if rules.get("protection_hidden"):
         return "none that you can read (see the note below)"
-    if rules.get("protection_hidden"):
-        return "none that you can read (see the note below)"
     return "none (nothing enforced by GitHub, the queue's own gates still apply)"
 
 

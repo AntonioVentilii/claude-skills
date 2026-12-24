@@ -60,7 +60,8 @@ class Config(unittest.TestCase):
 
     def test_a_broken_file_is_refused(self) -> None:
         misplaced = ('{"repo": {}}', '{"o/r": {"copilot": "off"}}', '{"repos": {"r": {}}}', '{"repos": {"o/r/x": {}}}')
-        for text in ("{", "[]", '{"repos": ["o/r"]}', '{"repos": {"o/r": "off"}}', *misplaced):
+        unclear = ('{"repos": {"O/R": {}, "o/r": {}}}', '{"repos": {"o/r": false}}', '{"repos": {"o/r": []}}')
+        for text in ("{", "[]", '{"repos": ["o/r"]}', '{"repos": {"o/r": "off"}}', *misplaced, *unclear):
             with self.assertRaises(arguments.UsageError, msg=text):
                 self.load(text)
 
