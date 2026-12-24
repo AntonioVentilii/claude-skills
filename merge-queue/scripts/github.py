@@ -7,6 +7,9 @@ import re
 import subprocess
 from typing import Any
 
+# How GitHub refuses, with a 403, what the repository's plan doesn't include.
+NOT_ON_THIS_PLAN = "Upgrade to"
+
 
 class GhError(RuntimeError):
     """`gh` failed, or GitHub answered with an error."""
@@ -52,10 +55,15 @@ def rest(path: str) -> tuple[bool, Any]:
         return False, out
 
 
-def absent(message: str) -> bool:
-    """Whether a failed `rest` call says that the thing doesn't exist, isn't
-    available on this plan, or isn't this user's to see. Anything else (an outage, a rate limit, which is a
-    403 too) says nothing about it, and must not be read as "there is none"."""
+def off_plan(message: str) -> bool:
+    """Whether a failed `rest` call says that the repository's plan doesn't have the feature."""
+    return NOT_ON_THIS_PLAN in message and "(HTTP 403)" in message
+
+
+def nothing_to_see(message: str) -> bool:
+    """Whether a failed `rest` call says that there is nothing this user can see:
+    GitHub answers the same whether the thing is missing or hidden. An outage or
+    a rate limit, which is a 403 too, says nothing about it."""
     return bool(re.search(r"\(HTTP 40[34]\)", message)) and "rate limit" not in message.lower()
 
 

@@ -150,9 +150,15 @@ class AfterTheReview(unittest.TestCase):
 
 class Detection(unittest.TestCase):
     def uses(self, read: Json, *, opened: Json | None = None, past: Json | None = None) -> bool:
-        """`read` is the PR of this run; the others are open, or merged before."""
-        answer = {"repository": {"open": conn(*[opened or pr()]), "past": conn(*[past or pr()])}}
-        with mock.patch.object(github, "graphql", return_value=answer):
+        """`read` is the PR of this run; the others are open (on the second page
+        of them), or merged before."""
+
+        def answer(_query: str, _repo: str, *, cursor: str | None) -> Json:
+            page = {None: (pr(), True), "next": (opened or pr(), False)}[cursor]
+            more = {"pageInfo": {"hasNextPage": page[1], "endCursor": "next"}}
+            return {"repository": {"open": {**conn(page[0]), **more}, "past": conn(past or pr())}}
+
+        with mock.patch.object(github, "graphql", side_effect=answer):
             return bool(copilot.repo_uses_copilot("o/r", [read]))
 
     def test_every_pr_of_the_repository_counts_whatever_this_run_reads(self) -> None:

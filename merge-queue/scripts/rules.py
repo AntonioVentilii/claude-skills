@@ -68,17 +68,21 @@ def _add_protection(rules: dict[str, Any], protection: dict[str, Any]) -> None:
 
 # How GitHub says that there is no classic protection. Any other refusal is about
 # who is asking: only an admin can read it.
-NO_PROTECTION = ("Branch not protected", "Upgrade to")
+NO_PROTECTION = ("Branch not protected", github.NOT_ON_THIS_PLAN)
 
 
-def _read(path: str) -> tuple[Any, str]:
-    """(data, ""), or (None, what GitHub said) when there is nothing to see."""
+def _read(path: str, *, admins_only: bool = False) -> tuple[Any, str]:
+    """(data, ""), or (None, what GitHub said) when there is nothing to see, or
+    nothing that anyone but an admin may see."""
     ok, data = github.rest(path)
     if ok:
         return data, ""
-    if github.absent(str(data)):
-        return None, str(data)
-    raise github.GhError(f"can't read the rules of the base branch: {data}")
+    said = str(data)
+    # Everyone who can read the repository can read its rulesets: only the plan
+    # explains their absence.
+    if github.off_plan(said) or (admins_only and github.nothing_to_see(said)):
+        return None, said
+    raise github.GhError(f"can't read the rules of the base branch: {said}")
 
 
 def fetch_rules(repo: str, base: str) -> dict[str, Any]:
@@ -104,7 +108,7 @@ def fetch_rules(repo: str, base: str) -> dict[str, Any]:
         rules["sources"].append("rulesets")
         for r in rulesets:
             _add_rule(rules, r.get("type"), r.get("parameters") or {})
-    protection, said = _read(f"repos/{repo}/branches/{base}/protection")
+    protection, said = _read(f"repos/{repo}/branches/{base}/protection", admins_only=True)
     rules["protection_hidden"] = bool(said) and not any(none in said for none in NO_PROTECTION)
     if protection:
         rules["sources"].append("branch-protection")

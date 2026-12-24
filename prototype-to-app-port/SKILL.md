@@ -2,18 +2,16 @@
 name: prototype-to-app-port
 description: >-
   Methodology for porting a design prototype (or a new prototype VERSION) into a
-  production codebase with high fidelity: replicating styles, layout, spacing,
-  copy, animations, flows, and states 1:1. Use this whenever the user wants to
+  production codebase with high fidelity: styles, layout, spacing, copy,
+  animations, flows, and states 1:1. Use this whenever the user wants to
   "port a prototype/design into the app", do a "design-to-code migration",
   "replicate this prototype 1:1", "bring the new version (vX.Y) over", port a
   Figma/HTML/JSX mockup into a real framework, or run a large fidelity-driven
-  migration as a series of parallel atomic PRs reviewed by a bot. It covers
-  diff-first DELTA ports between prototype versions, orchestrating parallel
-  background sub-agents in git worktrees, the ready-for-review → bot-review →
-  reply-AND-resolve loop, a decision protocol (prototype is the point of truth,
-  ask only on real decisions), a durable living tracker, per-project guardrails,
-  and the field-QA fidelity loop. Reach for this even when the user only says
-  "make our app match the new design" without naming a process.
+  migration as a series of parallel atomic PRs reviewed by a bot. Covers
+  diff-first DELTA ports, parallel background sub-agents in git worktrees, the
+  bot-review → reply-AND-resolve loop, when to ask and when to decide, a living
+  tracker, per-project guardrails, and field QA. Reach for this even when the
+  user only says "make our app match the new design" without naming a process.
   "/prototype-to-app-port help", "prototype-to-app-port help" or "come si usa
   prototype-to-app-port" shows usage with examples.
 ---
@@ -40,12 +38,11 @@ user's language, and stop. Don't start a port.
 ## How to use this skill
 
 1. **Load the project profile first.** Look in `references/` for a
-   `project-profile-*.md` matching the repo you're working in (e.g.
-   `project-profile-vici.md`). It carries the stack, the exact quality-gate
-   commands, the hard guardrails, and the durable doc locations. If none
-   matches, copy `project-profile-TEMPLATE.md`, fill it in *with the user*, and
-   save it as the new profile: that one-time investment is what makes every
-   future port in that repo fast and safe.
+   `project-profile-<repo>.md` matching the repo you're working in. It carries
+   the stack, the exact quality-gate commands, the hard guardrails, and the
+   durable doc locations. If none matches, copy `project-profile-TEMPLATE.md`,
+   fill it in *with the user*, and save it as the new profile: that one-time
+   investment is what makes every future port in that repo fast and safe.
 2. **Read the rest of this file** for the workflow, then pull in the deeper
    references as you hit each phase:
    - `references/orchestration.md`: running the work as parallel atomic PRs,
@@ -90,8 +87,8 @@ conventions, or leaked information. These live in the **project profile** and
 must be **copied verbatim into every sub-agent prompt**: a background agent
 working in an isolated worktree cannot infer them and will not read your mind.
 
-Common categories the profile should pin down (see the VICI profile for a fully
-worked example):
+Common categories the profile should pin down (`project-profile-TEMPLATE.md`
+has a line for each):
 
 - **Confidentiality of the design source**: often you must *never* reference the
   external prototype in code, comments, commits, PRs, or issues. Justify changes

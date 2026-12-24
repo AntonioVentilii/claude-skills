@@ -4,19 +4,16 @@ description: >-
   A merge queue for repos that don't have GitHub's native one (personal repos,
   private repos on Free/Team plans). Takes the open PRs into the default branch
   (main/master), oldest first, one at a time: checks the gates (ready for
-  review, Copilot review arrived and handled per its green/blue/yellow verdict,
-  required approvals, no conflicts, no hold labels), updates it with the
-  default branch like GitHub's "Update branch" button (merge commit, GitHub's
-  default), waits for all CI to go green, then merges it directly (squash by
-  default; GitHub auto-merge only if configured). Any PR failing a gate is skipped with a reason, never fixed.
-  Release PRs are left out. Before touching anything it shows a schematic
-  briefing of what it will do and which rules apply, and waits for a go-ahead.
-  Ends with a report. Use when the user says "merge queue", "/merge-queue",
-  "run the queue", "land / merge my open PRs", "mergia le PR", "fai girare la
-  merge queue", "process the ready PRs", or asks to rebase-and-merge a batch
-  of PRs. By default only the PRs of the person running it. "/merge-queue
-  help", "merge-queue help" or "come si usa merge-queue" shows usage with
-  examples.
+  review, Copilot review handled per its green/blue/yellow verdict, required
+  approvals, no conflicts, no hold labels), updates it with a merge commit,
+  waits for all CI to go green, then merges it (squash by default). A PR that
+  fails a gate is skipped with a reason, never fixed. Release PRs are left out.
+  Shows a briefing first and waits for a go-ahead; ends with a report. Use when
+  the user says "merge queue", "/merge-queue", "run the queue", "land / merge
+  my open PRs", "mergia le PR", "fai girare la merge queue", "process the ready
+  PRs", or asks to rebase-and-merge a batch of PRs. By default only the PRs of
+  the person running it. "/merge-queue help", "merge-queue help" or "come si
+  usa merge-queue" shows usage with examples.
 ---
 
 # Merge queue (for repos without one)
