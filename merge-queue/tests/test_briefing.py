@@ -1,8 +1,9 @@
 """The text of the briefing."""
 
 import unittest
+from unittest import mock
 
-from context import briefing, copilot, gates
+from context import briefing, copilot, gates, rules
 from support import (
     BLUE,
     BOB,
@@ -108,6 +109,12 @@ class Sections(unittest.TestCase):
         self.assertIn("rules found:** linear history", run_status([reviewed()], fmt="brief", rules=[linear]))
         self.assertIn("nothing enforced", run_status([reviewed()], fmt="brief", rules=[]))
 
+    def test_rules_the_user_cannot_read_are_not_called_none(self) -> None:
+        with mock.patch.object(rules, "NO_PROTECTION", ()):
+            text = run_status([reviewed()], fmt="brief", rules=[])
+        self.assertNotIn("nothing enforced", text)
+        self.assertIn("only an admin can read the classic protection of `main`", text)
+
     def test_two_rulesets_without_a_common_method_allow_none(self) -> None:
         clash: list[Json] = [
             {"type": "pull_request", "parameters": {"allowed_merge_methods": [m]}} for m in ("squash", "rebase")
@@ -194,6 +201,11 @@ class Cells(unittest.TestCase):
         text = run_status(prs, fmt="brief")
         self.assertIn("a \\| b", row(text, 1))
         self.assertIn("| #2 | c \\| d | not in queue |", text)
+
+    def test_no_question_about_a_pr_that_is_skipped_anyway(self) -> None:
+        text = run_status([{**BLUE_WITH_LATE_COMMIT, "mergeable": "CONFLICTING"}], fmt="brief")
+        self.assertNotIn("Need your answer", text)
+        self.assertNotIn("Answer the Copilot questions", text)
 
     def test_confirm_plan_skips_update_when_up_to_date(self) -> None:
         r = gates.evaluate_pr(BLUE_WITH_LATE_COMMIT, ctx(behind={655: 0}))

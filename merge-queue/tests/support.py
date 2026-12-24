@@ -175,7 +175,7 @@ def fake_rest(
             return True, {"status": state, "commits": [{"sha": c} for c in base_commits]}
         if "/compare/" in path and compare is not None:
             return True, compare
-        return False, "gh: Not Found (HTTP 404)"
+        return False, "gh: Branch not protected (HTTP 404)"
 
     return rest
 

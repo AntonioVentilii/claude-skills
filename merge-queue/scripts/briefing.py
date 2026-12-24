@@ -134,6 +134,8 @@ def _enforced(rules: dict[str, Any], base: str) -> str:
         return "; ".join(found)
     if rules.get("other"):
         return "none that the queue checks itself (the others are below)"
+    if rules.get("protection_hidden"):
+        return "none that you can read (see the note below)"
     return "none (nothing enforced by GitHub, the queue's own gates still apply)"
 
 
@@ -269,8 +271,7 @@ def _stacked(out: dict[str, Any]) -> Iterator[str]:
 
 def _closing(queue: list[dict[str, Any]], asks: list[dict[str, Any]]) -> str:
     if not any(r["next"] in ACTIONABLE for r in queue):
-        unblock = " Answer the Copilot questions above to unblock those PRs." if asks else ""
-        return f"\nNo PR can go right now: nothing to approve, and nothing will be changed.{unblock}"
+        return "\nNo PR can go right now: nothing to approve, and nothing will be changed."
     which = ", and say which of the Copilot reviews above are resolved" if asks else ""
     return f"\nReply to go ahead{which}."
 
@@ -286,7 +287,7 @@ def brief_lines(out: dict[str, Any]) -> Iterator[str]:
         yield f"No open PRs in {out['repo']}: nothing to do. Nothing will be changed."
         return
     yield from _plan_table(out)
-    asks = [r for r in queue if r["gates"]["copilot"]["status"] == "confirm"]
+    asks = [r for r in queue if r["next"] == "confirm"]
     yield from _questions(asks)
     yield from _rebase_risks(out)
     yield from _overlaps(queue)

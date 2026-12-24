@@ -17,8 +17,15 @@ class Method(unittest.TestCase):
 
 class Protection(unittest.TestCase):
     def test_no_rules_and_unreadable_rules_are_not_the_same(self) -> None:
-        with mock.patch.object(github, "rest", return_value=(False, "gh: Not Found (HTTP 404)")):
-            self.assertEqual(rules.fetch_rules("o/r", "main")["sources"], [])
+        for said, hidden in (
+            ("gh: Branch not protected (HTTP 404)", False),
+            ("gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)", False),
+            ("gh: Not Found (HTTP 404)", True),
+            ("gh: Resource not accessible by personal access token (HTTP 403)", True),
+        ):
+            with mock.patch.object(github, "rest", return_value=(False, said)):
+                found = rules.fetch_rules("o/r", "main")
+            self.assertEqual((found["sources"], found["protection_hidden"]), ([], hidden), said)
         with (
             mock.patch.object(github, "rest", return_value=(False, "gh: Bad Gateway (HTTP 502)")),
             self.assertRaisesRegex(github.GhError, "502"),

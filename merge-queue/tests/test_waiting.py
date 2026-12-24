@@ -84,8 +84,8 @@ class Waits(unittest.TestCase):
         self.assertGreaterEqual(waited, 90)
 
     def test_the_old_head_does_not_count(self) -> None:
-        old = {**self.checks("SUCCESS"), "headRefOid": "abc"}
-        code, report, _ = self.run_on([old], "wait-checks", "--not-sha", "abc", "--timeout-sec", "60")
+        old = {**self.checks("SUCCESS"), "headRefOid": "abcd1234"}
+        code, report, _ = self.run_on([old], "wait-checks", "--not-sha", "ABCD123", "--timeout-sec", "60")
         self.assertEqual((code, report["reason"]), (2, "waiting for the updated head commit"))
 
     def test_a_merge_is_waited_for(self) -> None:
