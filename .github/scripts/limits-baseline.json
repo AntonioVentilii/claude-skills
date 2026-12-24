@@ -3,7 +3,5 @@
     "merge-queue/scripts/mq.py": 1557,
     "merge-queue/tests/test_mq.py": 1075
   },
-  "dashes": {
-    "prototype-to-app-port/references/project-profile-control-panel.md": 14
-  }
+  "dashes": {}
 }
