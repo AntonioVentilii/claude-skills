@@ -26,13 +26,14 @@ NEEDS_ANSWER = {
 BLOCKING = ("pending", "missing", "unhandled")
 
 USE_QUERY = """
-query($owner: String!, $name: String!) {
+query($owner: String!, $name: String!, $cursor: String) {
   repository(owner: $owner, name: $name) {
-    open: pullRequests(states: OPEN, last: 100, orderBy: {field: UPDATED_AT, direction: ASC}) { ...Copilot }
+    open: pullRequests(states: OPEN, first: 100, after: $cursor) { ...Copilot }
     past: pullRequests(states: [MERGED, CLOSED], last: 30, orderBy: {field: UPDATED_AT, direction: ASC}) { ...Copilot }
   }
 }
 fragment Copilot on PullRequestConnection {
+  pageInfo { hasNextPage endCursor }
   nodes {
     reviews(last: 100) { totalCount nodes { author { login } } }
     reviewRequests(first: 20) { nodes { requestedReviewer { ... on Actor { login } } } }
@@ -76,10 +77,17 @@ def repo_uses_copilot(repo: str, prs: list[dict[str, Any]]) -> bool:
     don't say, the other open PRs and the recent ones do."""
     if any(_reviewed(pr) or _requested(pr) for pr in prs):
         return True
-    found = github.graphql(USE_QUERY, repo)["repository"]
-    others = [pr for group in ("open", "past") for pr in nodes(found[group])]
-    # Can't see every review of a PR: assume Copilot is used (fail closed).
-    return any(_reviewed(pr) or _requested(pr) or truncated(pr.get("reviews")) for pr in others)
+    cursor = None
+    while True:
+        found = github.graphql(USE_QUERY, repo, cursor=cursor)["repository"]
+        others = [pr for group in ("open", "past") for pr in nodes(found[group])]
+        # Can't see every review of a PR: assume Copilot is used (fail closed).
+        if any(_reviewed(pr) or _requested(pr) or truncated(pr.get("reviews")) for pr in others):
+            return True
+        page = found["open"]["pageInfo"]
+        if not page["hasNextPage"]:
+            return False
+        cursor = page["endCursor"]
 
 
 def commits_after_review(

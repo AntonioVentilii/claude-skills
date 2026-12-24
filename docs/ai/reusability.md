@@ -18,7 +18,7 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | [`github.py`](../../merge-queue/scripts/github.py) | `gh(args, check=)` | Runs `gh`, raises `GhError` on failure |
 | | `graphql(query, repo, **vars)` | One GraphQL call, typed variables, raises on `errors` |
 | | `rest(path)` | One REST GET, returns `(ok, data or message)` |
-| | `absent(message)` | Whether a failed `rest` says there is nothing this user can see, or says nothing |
+| | `off_plan(message)`, `nothing_to_see(message)` | Whether a failed `rest` says that the plan lacks the feature, or that this user has nothing to see there |
 | | `current_repo()` | `owner/repo` of the current clone |
 | [`pull_requests.py`](../../merge-queue/scripts/pull_requests.py) | `open_prs(repo)` | Every open pull request, few fields |
 | | `fetch_repo(repo, numbers)`, `fetch_one(repo, n)` | Pull requests with every field the gates read (`PR_FIELDS`) |

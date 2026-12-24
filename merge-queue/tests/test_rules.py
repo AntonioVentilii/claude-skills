@@ -23,14 +23,21 @@ class Protection(unittest.TestCase):
             ("gh: Not Found (HTTP 404)", True),
             ("gh: Resource not accessible by personal access token (HTTP 403)", True),
         ):
-            with mock.patch.object(github, "rest", return_value=(False, said)):
+            with mock.patch.object(github, "rest", side_effect=[(True, []), (False, said)]):
                 found = rules.fetch_rules("o/r", "main")
             self.assertEqual((found["sources"], found["protection_hidden"]), ([], hidden), said)
-        with (
-            mock.patch.object(github, "rest", return_value=(False, "gh: Bad Gateway (HTTP 502)")),
-            self.assertRaisesRegex(github.GhError, "502"),
-        ):
-            rules.fetch_rules("o/r", "main")
+        for said in ("gh: Bad Gateway (HTTP 502)", "gh: Forbidden (HTTP 403)", "gh: Not Found (HTTP 404)"):
+            with (
+                mock.patch.object(github, "rest", return_value=(False, said)),
+                self.assertRaisesRegex(github.GhError, "can't read the rules"),
+            ):
+                rules.fetch_rules("o/r", "main")
+
+    def test_a_plan_without_rules_has_none(self) -> None:
+        said = "gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)"
+        with mock.patch.object(github, "rest", return_value=(False, said)):
+            found = rules.fetch_rules("o/r", "main")
+        self.assertEqual((found["sources"], found["protection_hidden"]), ([], False))
 
     def test_classic_protection_adds_to_the_rulesets(self) -> None:
         rulesets = [{"type": "pull_request", "parameters": {"required_approving_review_count": 1}}]

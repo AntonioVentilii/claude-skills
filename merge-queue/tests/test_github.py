@@ -45,11 +45,17 @@ class Rest(unittest.TestCase):
             self.assertEqual(github.rest("repos/o/r/rules"), (True, [{"type": "deletion"}]))
         self.assertEqual(run.call_args.args[0][-1], "repos/o/r/rules")
 
-    def test_only_a_missing_thing_is_absent(self) -> None:
-        for gone in ("gh: Not Found (HTTP 404)", "gh: Upgrade to GitHub Pro (HTTP 403)"):
-            self.assertTrue(github.absent(gone), gone)
-        for unknown in ("gh: Bad Gateway (HTTP 502)", "gh: API rate limit exceeded (HTTP 403)", "", "<html>"):
-            self.assertFalse(github.absent(unknown), unknown)
+    def test_what_a_failure_says(self) -> None:
+        for said, off_plan, nothing in (
+            ("gh: Upgrade to GitHub Pro (HTTP 403)", True, True),
+            ("gh: Not Found (HTTP 404)", False, True),
+            ("gh: Resource not accessible by personal access token (HTTP 403)", False, True),
+            ("gh: API rate limit exceeded (HTTP 403)", False, False),
+            ("gh: Bad Gateway (HTTP 502)", False, False),
+            ("<html>", False, False),
+            ("", False, False),
+        ):
+            self.assertEqual((github.off_plan(said), github.nothing_to_see(said)), (off_plan, nothing), said)
 
     def test_a_failure_is_a_value_not_an_exception(self) -> None:
         with answering(stderr="HTTP 404", code=1):
