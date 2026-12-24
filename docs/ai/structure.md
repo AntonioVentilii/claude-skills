@@ -12,6 +12,7 @@
   tests/                 unit tests of the scripts (merge-queue)
   config/                per-repository settings read by the scripts (merge-queue)
 .github/
+  CODEOWNERS             who reviews what: Antonio, everything
   workflows/checks.yml   the quality gate, ending in the checks-pass job
   scripts/               the checks written for this repository, and the limits baseline
   requirements-checks.txt  the pinned tools of the gate
@@ -43,7 +44,7 @@ Today's skills:
 - **A new project for `prototype-to-app-port`**: `references/project-profile-<project>.md`, copied
   from `project-profile-TEMPLATE.md`.
 - **A check of this repository itself**: a script in `.github/scripts/`, a target in the `Makefile`
-  and a job in `checks.yml` that `checks-pass` needs.
+  and an entry in the matrix of `checks.yml`.
 - **Per-repository settings of `merge-queue`**: an entry in `config/repos.json`, never a new file.
 
 ## Which way dependencies point
