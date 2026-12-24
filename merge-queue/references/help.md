@@ -74,6 +74,9 @@ and it offers to save it). The first value is the default:
 | `release` | `branches`, `labels`, `titles` | What marks a release PR, which is always left out. |
 | `addressing_bots` | list of logins | Bots whose comments can count as an answer to a Copilot review. |
 
+A setting or a value that isn't in this table is refused with an error, so a
+typo never switches a check off. Keys that start with `_` are notes.
+
 Example, for a repo without Copilot that uses merge commits:
 
 ```json

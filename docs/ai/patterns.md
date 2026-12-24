@@ -51,7 +51,8 @@ end are named so nobody copies them.
   gate skips the pull request and says why instead of guessing (`truncated` in
   [`connections.py`](../../merge-queue/scripts/connections.py)).
 - **Layered settings.** `DEFAULTS`, then `config/repos.json` (`"*"`, `"owner/*"`, `"owner/repo"`),
-  then the flags (`load_config` in [`settings.py`](../../merge-queue/scripts/settings.py)).
+  then the flags (`load_config` in [`settings.py`](../../merge-queue/scripts/settings.py)). A key or a
+  value of the file that `DEFAULTS` and `CHOICES` don't explain is an error.
 - **JSON for the agent, text for the user.** `status` prints JSON by default and a briefing with
   `--format brief`; the agent acts on the JSON.
 

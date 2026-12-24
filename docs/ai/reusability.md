@@ -23,8 +23,8 @@ need the same thing, each holds its copy, and the copies say the same thing.
 | | `fetch_repo(repo, numbers)`, `fetch_one(repo, n)` | Pull requests with every field the gates read (`PR_FIELDS`) |
 | [`commits.py`](../../merge-queue/scripts/commits.py) | `base_membership`, `in_history`, `behind_by` | Where a commit sits against the base |
 | | `merge_check(sha, parents, cwd)`, `make_merge_checker(repo)` | Redo a merge locally to tell a clean one from one edited by hand |
-| [`settings.py`](../../merge-queue/scripts/settings.py) | `DEFAULTS`, `CHOICES` | Built-in settings; the values of those a flag can set to one of a few |
-| | `load_config(repo, path)`, `deep_merge(a, b)`, `apply_cli_overrides(cfg, args)` | Settings for one repository, layered |
+| [`settings.py`](../../merge-queue/scripts/settings.py) | `DEFAULTS`, `CHOICES` | Built-in settings; the values of those that take one of a few |
+| | `load_config(repo, path)`, `deep_merge(a, b)`, `apply_cli_overrides(cfg, args)` | Settings for one repository, checked and layered |
 | | `who_is_me(author, viewer)` | `me` in a list of authors, as the login it stands for |
 | [`arguments.py`](../../merge-queue/scripts/arguments.py) | `parse_numbers`, `parse_heads`, `parse_confirmed`, `UsageError` | The PR numbers and the `N=value` pairs of the command line |
 | [`briefing.py`](../../merge-queue/scripts/briefing.py) | `brief_lines(out)` | The briefing as lines, one function per section |
