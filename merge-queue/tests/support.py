@@ -218,7 +218,7 @@ def run_status(prs: list[Json], fmt: str = "json", **answers: Any) -> str:
     )
     replaced = {
         "fetch_repo": (repo, prs, "antonio"),
-        "open_prs": given.open_prs or prs,
+        "open_prs": prs if given.open_prs is None else given.open_prs,
         "make_merge_checker": given.merge_checker,
         "repo_uses_copilot": True,
         "behind_by": 0,
