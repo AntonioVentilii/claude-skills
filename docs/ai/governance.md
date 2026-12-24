@@ -22,7 +22,7 @@ Read freely; change only when the task asks for it.
 | ---- | --- |
 | `name:` in any `SKILL.md` frontmatter, and the skill's folder name | The name is the slash command and the symlink target: renaming it breaks every install. |
 | `description:` in any `SKILL.md` frontmatter | It decides when Claude runs the skill. |
-| [`merge-queue/config/repos.json`](../../merge-queue/config/repos.json) | The defaults every run of the skill starts from. |
+| [`merge-queue/config/repos.json`](../../merge-queue/config/repos.json) | What overrides the defaults, for every run of the skill in the repositories it names. |
 | `DEFAULTS` in [`merge-queue/scripts/settings.py`](../../merge-queue/scripts/settings.py) | The built-in defaults, below the config file. |
 | The hard rules of a skill (`### Hard rules` in [`merge-queue/SKILL.md`](../../merge-queue/SKILL.md), the guardrails of a project profile) | They are what keeps the skill safe on real repositories. |
 | [`limits-baseline.json`](../../.github/scripts/limits-baseline.json) | It lists what broke a limit before the gate. An entry is lowered or removed, never raised or added. |
