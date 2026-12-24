@@ -223,6 +223,7 @@ def evaluate_pr(pr: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
         "base": pr.get("baseRefName"),
         "head": pr.get("headRefName"),
         "head_sha": pr.get("headRefOid"),
+        "fork": bool(pr.get("isCrossRepository")),
         "excluded": exclusion(pr, ctx),
         "blockers": [],
         "warnings": [],

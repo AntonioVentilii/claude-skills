@@ -10,12 +10,17 @@ from typing import Any
 from copilot import BLOCKING, own_commits, unseen_by_copilot
 from gates import ACTIONABLE
 
-COLOR = {"green": "🟢", "blue": "🔵", "yellow": "🟡", "none": "no verdict"}
+COLOR = {"green": "🟢", "blue": "🔵", "yellow": "🟡", "none": "⚪"}
 SHOWN_PATHS = 3
 
 
 def _refs(numbers: Iterable[int]) -> str:
     return ", ".join(f"#{n}" for n in numbers)
+
+
+def _row(*cells: str) -> str:
+    """A line of a Markdown table: a `|` in a title would open a new column."""
+    return "| " + " | ".join(cell.replace("|", "\\|") for cell in cells) + " |"
 
 
 def _behind(r: dict[str, Any]) -> int | None:
@@ -33,10 +38,10 @@ def _checks_text(ck: dict[str, Any]) -> str:
 def why_text(r: dict[str, Any]) -> str:
     """Why column: always show the Copilot verdict and CI state, then problems."""
     cp, behind = r["gates"]["copilot"], _behind(r)
-    bits, said = [], []
+    bits = []
     if cp["status"] != "n/a" and cp["status"] not in BLOCKING:  # a blocker says it already
         bits.append(f"Copilot {COLOR[cp['verdict']]} {cp['detail']}")
-        said = list(unseen_by_copilot(cp.get("after_review") or {}))
+    said = list(unseen_by_copilot(cp.get("after_review") or {}))  # the detail counts them too
     bits.append(_checks_text(r["gates"]["checks"]))
     if behind:
         bits.append(f"behind by {behind} right now")
@@ -119,9 +124,17 @@ def _enforced(rules: dict[str, Any], base: str) -> str:
         "thread_resolution": "all conversations resolved",
         "required_checks": "required checks: " + ", ".join(rules.get("required_checks") or []),
         "strict_up_to_date": f"branch must be up to date with `{base}` before merging",
+        "linear_history": "linear history (no merge commits)",
+        "merge_queue": "GitHub's own merge queue",
     }
-    found = "; ".join(text for rule, text in enforced.items() if rules.get(rule))
-    return found or "none (nothing enforced by GitHub, the queue's own gates still apply)"
+    found = [text for rule, text in enforced.items() if rules.get(rule)]
+    if rules.get("allowed_methods") is not None:
+        found.append("merge methods allowed: " + (", ".join(rules["allowed_methods"]) or "none in common"))
+    if found:
+        return "; ".join(found)
+    if rules.get("other"):
+        return "none that the queue checks itself (the others are below)"
+    return "none (nothing enforced by GitHub, the queue's own gates still apply)"
 
 
 def _summary(out: dict[str, Any]) -> Iterator[str]:
@@ -188,8 +201,8 @@ def _plan_table(out: dict[str, Any]) -> Iterator[str]:
     for r in out["queue"]:
         plan = plan_text(r, out["base"], later=later)
         later = later or r["next"] in ACTIONABLE
-        yield f"| [#{r['number']}]({r['url']}) | {r['title']} | {plan} | {why_text(r)} |"
-    yield from (f"| #{e['number']} | {e['title']} | not in queue | {e['reason']} |" for e in out["excluded"])
+        yield _row(f"[#{r['number']}]({r['url']})", r["title"], plan, why_text(r))
+    yield from (_row(f"#{e['number']}", e["title"], "not in queue", e["reason"]) for e in out["excluded"])
 
 
 def _unseen_commits(after_review: dict[str, Any]) -> Iterator[str]:

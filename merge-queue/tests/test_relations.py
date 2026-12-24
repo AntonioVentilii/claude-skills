@@ -55,7 +55,11 @@ class Relations(unittest.TestCase):
         relations.note_overlaps(queue, prs)
         self.assertEqual([r.get("overlaps") for r in queue], [None, None, {1: ["a.py"]}])
 
+    def test_nothing_is_stacked_on_the_branch_of_a_fork(self) -> None:
+        fork = reviewed(number=1, headRefName="main", isCrossRepository=True)
+        self.assertNotIn("dependents", by_number(status_json([fork, reviewed(number=2)]))[1])
+
     def test_a_pr_is_not_its_own_dependent(self) -> None:
-        queue: list[Json] = [{"number": 1, "head": "main", "warnings": []}]
+        queue: list[Json] = [{"number": 1, "head": "main", "fork": False, "warnings": []}]
         relations.note_dependents(queue, [pr(number=1)], "main")
         self.assertNotIn("dependents", queue[0])

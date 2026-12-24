@@ -12,12 +12,13 @@ from gates import ACTIONABLE
 def note_dependents(queue: list[dict[str, Any]], open_prs: list[dict[str, Any]], base: str) -> None:
     """Stacked PRs: a queued PR whose head branch is the base of other open PRs.
     Merging it makes GitHub retarget them to the default branch (when the
-    head branch is deleted on merge), carrying its original commits."""
+    head branch is deleted on merge), carrying its original commits. The head
+    of a fork's PR is a branch of the fork, so nothing here is based on it."""
     by_base = defaultdict(list)
     for pr in open_prs:
         by_base[pr["baseRefName"]].append(pr["number"])
     for r in queue:
-        dependents = sorted(n for n in by_base.get(r["head"] or "", []) if n != r["number"])
+        dependents = [] if r["fork"] else sorted(n for n in by_base.get(r["head"] or "", []) if n != r["number"])
         if not dependents:
             continue
         r["dependents"] = dependents
