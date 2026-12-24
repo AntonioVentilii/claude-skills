@@ -19,4 +19,3 @@ max-complexity = 10
 python_version = "3.10"
 strict = true
 mypy_path = "merge-queue/scripts"
-files = ["merge-queue/scripts", "merge-queue/tests", ".github/scripts"]
