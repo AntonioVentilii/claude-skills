@@ -18,12 +18,12 @@ end are named so nobody copies them.
   `references/` and is loaded there. Example: the list of references at
   [`prototype-to-app-port/SKILL.md:49`](../../prototype-to-app-port/SKILL.md).
 - **One placeholder for the skill's own folder.** `merge-queue` writes `SKILL/...` for paths inside
-  the skill and says so once ([`merge-queue/SKILL.md:32`](../../merge-queue/SKILL.md)).
+  the skill, and says so where it first uses it ([`merge-queue/SKILL.md`](../../merge-queue/SKILL.md)).
 - **Swappable profiles for per-project detail.** The method stays generic; what is specific to one
   project goes in a profile copied from a template
   ([`project-profile-TEMPLATE.md`](../../prototype-to-app-port/references/project-profile-TEMPLATE.md)).
 - **Hard rules stated as rules.** What the skill must never do is a short list of its own
-  ([`merge-queue/SKILL.md:305`](../../merge-queue/SKILL.md)).
+  ("Hard rules" in [`merge-queue/SKILL.md`](../../merge-queue/SKILL.md)).
 - **The user's language.** Output the user reads (a briefing, a report, the help page) is translated
   into the language the user wrote in.
 
