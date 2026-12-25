@@ -140,11 +140,11 @@ def plain_commit(message: str = "fix: tweak") -> Json:
 MAIN_MERGED_IN: Json = {
     "status": "ahead",
     "commits": [
-        {"sha": "m652", "parents": [{"sha": "m0"}], "commit": {"message": "feat(finanza): … (#652)"}},
+        {"sha": "m652", "parents": [{"sha": "m0"}], "commit": {"message": "feat: other work (#652)"}},
         {
             "sha": "5ef59a4",
             "parents": [{"sha": "approved"}, {"sha": "m652"}],
-            "commit": {"message": "Merge origin/main into av/sicurezza-infrastruttura-meno-rumore"},
+            "commit": {"message": "Merge origin/main into feat/thing"},
         },
     ],
 }

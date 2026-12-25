@@ -41,7 +41,7 @@ class NewCommits(unittest.TestCase):
         odd = {
             "sha": "6443ff7",
             "parents": [{"sha": "feat"}, {"sha": "mainsha"}],
-            "commit": {"message": "Merge origin/main into av/family-loans"},
+            "commit": {"message": "Merge origin/main into feat/thing"},
         }
         # message alone doesn't match the standard git wording...
         self.assertEqual(classify(odd)["kind"], "new_commits")
@@ -90,7 +90,7 @@ class Changes(unittest.TestCase):
                 "number": 610,
                 "title": "chore(release): v1.57.0",
                 "headRefOid": "r",
-                "author": {"login": "av-automation"},
+                "author": {"login": "release-bot"},
                 "baseRefName": "main",
             },
         ]
