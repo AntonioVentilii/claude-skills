@@ -39,6 +39,10 @@ class Protection(unittest.TestCase):
             found = rules.fetch_rules("o/r", "main")
         self.assertEqual((found["sources"], found["protection_hidden"]), ([], False))
 
+    def test_a_native_merge_queue_is_noticed(self) -> None:
+        with mock.patch.object(github, "rest", side_effect=[(True, [{"type": "merge_queue"}]), (True, {})]):
+            self.assertTrue(rules.fetch_rules("o/r", "main")["merge_queue"])
+
     def test_classic_protection_adds_to_the_rulesets(self) -> None:
         rulesets = [{"type": "pull_request", "parameters": {"required_approving_review_count": 1}}]
         protection = {

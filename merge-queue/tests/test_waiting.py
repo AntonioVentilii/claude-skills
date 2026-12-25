@@ -73,6 +73,12 @@ class Waits(unittest.TestCase):
         code, report, waited = self.run_on([self.checks("FAILURE")], "wait-checks")
         self.assertEqual((code, report["failing"], waited), (1, ["ci"], 0))
 
+    def test_green_is_looked_at_twice(self) -> None:
+        """A late workflow registers between the look that found it green and the answer."""
+        green, late = self.checks("SUCCESS"), self.checks(None)
+        code, _, waited = self.run_on([green, green, late, green], "wait-checks", "--settle-sec", "0")
+        self.assertEqual((code, waited), (0, 20))
+
     def test_running_checks_are_pending_when_the_time_is_up(self) -> None:
         code, report, waited = self.run_on([self.checks(None)], "wait-checks", "--timeout-sec", "60")
         self.assertEqual((code, report["result"], waited), (2, "pending", 60))
