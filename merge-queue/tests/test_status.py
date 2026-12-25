@@ -154,6 +154,14 @@ class Mergeability(unittest.TestCase):
 
 
 class Queue(unittest.TestCase):
+    def test_oldest_first_unless_the_user_gave_the_order(self) -> None:
+        prs = [reviewed(number=3), reviewed(number=1), reviewed(number=2)]
+        self.assertEqual([r["number"] for r in status_json(prs)["queue"]], [1, 2, 3])
+        self.assertEqual([r["number"] for r in status_json(prs, only=[3, 1, 2])["queue"]], [3, 1, 2])
+
+    def test_a_repo_that_uses_copilot_misses_its_review(self) -> None:
+        self.assertEqual(status_json([pr()])["queue"][0]["next"], "skip")
+
     def test_rerun_no_longer_repeats_the_failing_plan(self) -> None:
         p = [reviewed(number=101), reviewed(number=102, prCommits=carried(100))]
         out = status_json(p, cfg={"update": "rebase"})

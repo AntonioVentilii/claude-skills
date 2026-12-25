@@ -31,6 +31,10 @@ class Config(unittest.TestCase):
         cfg = self.load('{"repos": {"o/r": {"_why": "legacy", "author": ["alice"], "release": {"labels": []}}}}')
         self.assertEqual((cfg["author"], cfg["release"]["labels"]), (["alice"], []))
 
+    def test_a_part_of_release_leaves_the_rest_on_its_default(self) -> None:
+        release = self.load('{"repos": {"o/r": {"release": {"labels": ["ship"]}}}}')["release"]
+        self.assertEqual(release, {**settings.DEFAULTS["release"], "labels": ["ship"]})
+
     def test_a_setting_nobody_understands_is_refused(self) -> None:
         wrong: list[tuple[str, Any]] = [
             ("copilot", "on"),
