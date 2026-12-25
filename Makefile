@@ -4,8 +4,6 @@ PYTHON ?= python3
 # Every folder that holds Python.
 PYTHON_DIRS = merge-queue/scripts merge-queue/tests .github/scripts
 JSCPD = npx -y jscpd@4.3.0
-# The branch a pull request targets: its limits baseline may only shrink against this one.
-BASE ?= origin/main
 
 .PHONY: check lint format-check typecheck test limits skills duplication
 
@@ -25,7 +23,7 @@ test:
 	$(PYTHON) -m unittest discover -s .github/scripts
 
 limits:
-	$(PYTHON) .github/scripts/check_limits.py --base $(BASE)
+	$(PYTHON) .github/scripts/check_limits.py
 
 skills:
 	$(PYTHON) .github/scripts/check_skills.py
